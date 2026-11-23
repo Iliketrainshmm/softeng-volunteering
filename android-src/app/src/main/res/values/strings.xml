@@ -1,8 +1,12 @@
 <resources>
     <string name="app_name">softeng-volunteer</string>
+
     <string name="login_loginTitle">Login</string>
     <string name="login_username">Username:</string>
     <string name="login_password">Password:</string>
     <string name="login_signIn">Sign In</string>
     <string name="login_signUp">Sign Up</string>
+
+    <string name="tasks_activityTitle">My tasks</string>
+    <string name="tasks_addTaskButton">Add Task</string>
 </resources>
