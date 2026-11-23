@@ -34,32 +34,36 @@
 
     </TextView>
 
-    <!--<com.google.android.material.textfield.TextInputLayout
+    <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/usernameBox"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        app:layout_constraintStart_toEndOf="@id/usernameTitle"
-        android:layout_marginHorizontal="20dp"
-        app:layout_constraintTop_toTopOf="@id/usernameTitle"
-        app:layout_constraintBottom_toBottomOf="@id/usernameTitle"
-        app:layout_constraintEnd_toEndOf="parent"
+        android:layout_height="48dp"
         app:endIconMode="clear_text"
-        app:boxBackgroundColor="@color/black"
-        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+        app:boxBackgroundColor="@color/white"
+        app:errorEnabled="true"
+        app:counterEnabled="true"
+        app:counterMaxLength="30"
+        app:counterTextColor="@color/white"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/usernameTitle"
+        app:layout_constraintBottom_toTopOf="@id/passwordTitle"
+        android:layout_margin="20dp">
 
         <com.google.android.material.textfield.TextInputEditText
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
             android:maxLines="1"
             android:inputType="text"
             />
     </com.google.android.material.textfield.TextInputLayout>
-/!-->
+
     <TextView
         android:id="@+id/passwordTitle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        app:layout_constraintTop_toBottomOf="@id/usernameTitle"
+        app:layout_constraintTop_toBottomOf="@id/usernameBox"
+        app:layout_constraintBottom_toTopOf="@id/loginButton"
         app:layout_constraintStart_toStartOf="parent"
         android:layout_marginStart="20dp"
         android:layout_marginTop="50dp"
