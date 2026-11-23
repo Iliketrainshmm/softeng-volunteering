@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <color name="primary">#4c956c</color>
+    <color name="primaryDark">#2c6e49</color>
+    <color name="accentLight">#ffc9b9</color>
+    <color name="accent">#d68c45</color>
+    <color name="background">#fefee3</color>
     <color name="purple_200">#FFBB86FC</color>
     <color name="purple_500">#FF6200EE</color>
     <color name="purple_700">#FF3700B3</color>
