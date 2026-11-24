@@ -25,13 +25,16 @@ class SignupActivity : ComponentActivity() {
             val password2 = password2Box.text.toString()
 
             if (username.isEmpty()) {
-                Toast.makeText(this, "Username cannot be empty", Toast.LENGTH_SHORT).show()
+                usernameBox.setError("Username cannot be empty")
             }
-            else if (password1.isEmpty() || password2.isEmpty()) {
-                Toast.makeText(this, "Password cannot be empty", Toast.LENGTH_SHORT).show()
+            else if (password1.isEmpty()) {
+                password1Box.setError("Password cannot be empty")
+            }
+            else if (password2.isEmpty()) {
+                password2Box.setError("Password cannot be empty")
             }
             else if (password1 != password2) {
-                Toast.makeText(this, "Passwords do not match", Toast.LENGTH_SHORT).show()
+                password2Box.setError("Passwords do not match")
             }
             else {
                 startActivity(Intent(this, TaskActivity::class.java))
