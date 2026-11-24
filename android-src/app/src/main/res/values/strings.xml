@@ -15,5 +15,9 @@
     <string name="signup_confirmPassword">Confirm Password:</string>
     <string name="signup_create">Create Account</string>
 
+    <string name="error_emptyUsername">Username cannot be empty</string>
+    <string name="error_emptyPassword">Password cannot be empty</string>
+    <string name="error_passwordMatch">Passwords do not match</string>
+
     <string name="btn_back">Back</string>
 </resources>

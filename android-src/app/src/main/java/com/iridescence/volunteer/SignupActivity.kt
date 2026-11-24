@@ -4,10 +4,8 @@ import android.content.Intent
 import android.os.Bundle
 import android.widget.Button
 import android.widget.EditText
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
-import com.google.android.material.textfield.TextInputLayout
 
 class SignupActivity : ComponentActivity() {
 
@@ -25,16 +23,16 @@ class SignupActivity : ComponentActivity() {
             val password2 = password2Box.text.toString()
 
             if (username.isEmpty()) {
-                usernameBox.setError("Username cannot be empty")
+                usernameBox.error = getString(R.string.error_emptyUsername)
             }
             else if (password1.isEmpty()) {
-                password1Box.setError("Password cannot be empty")
+                password1Box.error = getString(R.string.error_emptyPassword)
             }
             else if (password2.isEmpty()) {
-                password2Box.setError("Password cannot be empty")
+                password2Box.error = getString(R.string.error_emptyPassword)
             }
             else if (password1 != password2) {
-                password2Box.setError("Passwords do not match")
+                password2Box.error = getString(R.string.error_passwordMatch)
             }
             else {
                 startActivity(Intent(this, TaskActivity::class.java))

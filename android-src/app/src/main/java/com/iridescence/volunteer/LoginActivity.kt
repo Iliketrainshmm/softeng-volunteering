@@ -19,10 +19,10 @@ class LoginActivity : ComponentActivity() {
             val username = usernameBox.text.toString()
             val password = passwordBox.text.toString()
             if (username.isEmpty()) {
-                usernameBox.setError("Username cannot be empty")
+                usernameBox.error = getString(R.string.error_emptyUsername)
             }
             else if (password.isEmpty()) {
-                passwordBox.setError("Password cannot be empty")
+                passwordBox.error = getString(R.string.error_emptyPassword)
             }
             else {
                 startActivity(Intent(this, TaskActivity::class.java))
