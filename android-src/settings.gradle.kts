@@ -22,6 +22,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "softeng-volunteer"
+rootProject.name = "softeng-volunteering"
 include(":app")
  
