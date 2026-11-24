@@ -34,25 +34,19 @@
 
     </TextView>
 
-    <com.google.android.material.textfield.TextInputLayout
+    <EditText
         android:id="@+id/usernameBox"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         app:endIconMode="clear_text"
-        app:boxBackgroundColor="@color/white"
+        android:background="@color/white"
+        android:padding="10dp"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toBottomOf="@id/usernameTitle"
         app:layout_constraintBottom_toTopOf="@id/passwordTitle"
         android:layout_margin="20dp">
-
-        <com.google.android.material.textfield.TextInputEditText
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:maxLines="1"
-            android:inputType="text"
-            />
-    </com.google.android.material.textfield.TextInputLayout>
+    </EditText>
 
     <TextView
         android:id="@+id/passwordTitle"
@@ -67,27 +61,21 @@
 
     </TextView>
 
-    <com.google.android.material.textfield.TextInputLayout
+    <EditText
         android:id="@+id/passwordBox"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         app:endIconMode="clear_text"
-        app:boxBackgroundColor="@color/white"
+        android:background="@color/white"
+        android:padding="10dp"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toBottomOf="@id/passwordTitle"
         android:layout_margin="20dp">
-
-        <com.google.android.material.textfield.TextInputEditText
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:maxLines="1"
-            android:inputType="textPassword"
-            />
-    </com.google.android.material.textfield.TextInputLayout>
+    </EditText>
 
     <Button
-        android:id="@+id/loginButton"
+        android:id="@+id/signinButton"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:textSize="20sp"
@@ -105,8 +93,8 @@
         android:layout_height="wrap_content"
         android:textSize="20sp"
         android:text="@string/login_signUp"
-        app:layout_constraintTop_toTopOf="@id/loginButton"
-        app:layout_constraintStart_toEndOf="@id/loginButton"
+        app:layout_constraintTop_toTopOf="@id/signinButton"
+        app:layout_constraintStart_toEndOf="@id/signinButton"
         app:layout_constraintEnd_toEndOf="parent">
 
     </Button>
