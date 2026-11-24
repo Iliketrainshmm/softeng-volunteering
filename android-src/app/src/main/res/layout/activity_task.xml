@@ -22,6 +22,17 @@
     </TextView>
 
     <Button
+        android:id="@+id/removeTaskButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textSize="20sp"
+        android:text="@string/tasks_removeTaskButton"
+        app:layout_constraintTop_toBottomOf="@id/taskTitle"
+        app:layout_constraintStart_toStartOf="@id/taskList"
+        android:layout_margin="10dp">
+    </Button>
+
+    <Button
         android:id="@+id/addTaskButton"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"

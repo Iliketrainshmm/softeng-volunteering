@@ -9,4 +9,5 @@
 
     <string name="tasks_activityTitle">My tasks</string>
     <string name="tasks_addTaskButton">Add Task</string>
+    <string name="tasks_removeTaskButton">Delete</string>
 </resources>
