@@ -9,8 +9,11 @@
 
     <string name="tasks_activityTitle">My tasks</string>
     <string name="tasks_addTaskButton">Add Task</string>
+    <string name="tasks_removeTaskButton">Delete</string>
+
     <string name="signup_signupTitle">Sign Up</string>
     <string name="signup_confirmPassword">Confirm Password:</string>
     <string name="signup_create">Create Account</string>
+
     <string name="btn_back">Back</string>
 </resources>
