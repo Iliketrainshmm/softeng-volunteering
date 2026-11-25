@@ -5,7 +5,7 @@ WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN uv sync --no-dev --frozen
 
-COPY main.py .
+COPY src/ src/
 
-EXPOSE 8000
-CMD ["uv", "run", "fastapi", "run", "--host", "0.0.0.0", "--port", "10000"]
+EXPOSE 10000
+CMD ["uv", "run", "fastapi", "run", "src/main.py", "--host", "0.0.0.0", "--port", "10000"]
