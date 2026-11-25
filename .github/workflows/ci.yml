@@ -32,6 +32,7 @@ jobs:
   build-and-push:
     needs: [lint, test]
     runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     permissions:
       contents: read
       packages: write
@@ -50,7 +51,7 @@ jobs:
         with:
           context: backend-src
           push: true
-          tags: ghcr.io/iliketrainshmm/softeng-volunteering-backend:latest
+          tags: ghcr.io/${{ github.repository_owner }}/softeng-volunteering-backend:latest
 
   deploy:
     needs: [build-and-push]
