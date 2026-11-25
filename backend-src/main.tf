@@ -11,17 +11,12 @@ provider "render" {}
 
 resource "render_web_service" "backend" {
   name   = "softeng-volunteering-backend"
-  plan   = "starter"
+  plan   = "free"
   region = "frankfurt"
 
   runtime_source = {
-    native_runtime = {
-      auto_deploy     = true
-      branch          = "deploy"
-      repo_url        = "https://github.com/Iliketrainshmm/softeng-volunteering"
-      runtime         = "docker"
-      docker_context  = "backend-src"
-      dockerfile_path = "backend-src/Dockerfile"
+    image = {
+      image_url = "ghcr.io/iliketrainshmm/softeng-volunteering-backend:latest"
     }
   }
 }
