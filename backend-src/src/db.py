@@ -6,7 +6,7 @@ DATABASE_URL = os.getenv(
     "postgresql://postgres:postgres@localhost:5432/volunteering"
 )
 
-def get_db_connection():
+def get_db():
     conn = psycopg2.connect(DATABASE_URL)
 
     try:
