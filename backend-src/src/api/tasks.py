@@ -3,7 +3,6 @@ from pydantic import BaseModel
 from typing import Optional
 from datetime import datetime
 
-import psycopg2
 from psycopg2.extras import RealDictCursor
 
 from db import get_db
@@ -33,7 +32,7 @@ def get_tasks(
             task.created_at,
             task.due_at,
             statuses.status_name AS status
-        FROM task
+        FROM tasks
         LEFT JOIN statuses
             ON task.current_status = statuses.id
         WHERE task.user_id = %s
@@ -74,7 +73,7 @@ def get_task(
             task.created_at,
             task.due_at,
             statuses.status_name AS status
-        FROM task
+        FROM tasks
         LEFT JOIN statuses
             ON task.current_status = statuses.id
         WHERE task.user_id = %s AND task.id = %s
@@ -98,7 +97,7 @@ def create_task(
     cursor = conn.cursor(cursor_factory=RealDictCursor)
     cursor.execute(
         """
-        INSERT INTO task (user_id, task_name, task_description, due_at, current_status)
+        INSERT INTO tasks (user_id, task_name, task_description, due_at, current_status)
         VALUES (
             %s, %s, %s,
             COALESCE(%s, NOW()),
@@ -112,5 +111,5 @@ def create_task(
     new_task = cursor.fetchone()
     conn.commit()
     cursor.close()
-    
+
     return new_task
