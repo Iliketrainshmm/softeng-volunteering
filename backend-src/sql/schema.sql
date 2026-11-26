@@ -51,6 +51,23 @@ CREATE TABLE IF NOT EXISTS records (
     updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+CREATE TABLE IF NOT EXISTS task (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT REFERENCES users ON DELETE SET NULL,
+    task_name VARCHAR(50),
+    task_description VARCHAR(250),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    due_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    current_status BIGINT REFERENCES statuses ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS statuses (
+    id BIGSERIAL PRIMARY KEY,
+    status_name VARCHAR(25)
+);
+
 -- seed default values
 
 INSERT INTO roles (title) VALUES ('ADMIN'), ('USER') ON CONFLICT DO NOTHING;
+INSERT INTO statuses (status_name)
+VALUES('pending'), ('in_progress'), ('completed') ON CONFLICT DO NOTHING;
