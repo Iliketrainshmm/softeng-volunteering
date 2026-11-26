@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
-from typing import Optional
+from typing import Optional, Literal
 from datetime import datetime
 
 from psycopg2.extras import RealDictCursor
@@ -8,15 +8,6 @@ from psycopg2.extras import RealDictCursor
 from db import get_db
 
 router = APIRouter(prefix="/tasks")
-
-class TaskGet(BaseModel):
-    id: int
-    user_id: int
-    title: str
-    description: Optional[str] = None
-    created_at: datetime
-    due_date: Optional[datetime] = None
-    status: Optional[str] = None
 
 class TaskCreate(BaseModel):
     title: str
@@ -27,7 +18,7 @@ class TaskUpdate(BaseModel):
     title: Optional[str] = None
     description: Optional[str] = None
     due_date: Optional[datetime] = None
-    status: Optional[str] = None
+    status: Optional[Literal["pending", "in_progress", "completed"]] = None
 
 @router.get("/")
 def get_tasks(
@@ -37,135 +28,162 @@ def get_tasks(
     due_after: Optional[datetime] = None,
     conn = Depends(get_db)
 ):
-    cursor = conn.cursor(cursor_factory=RealDictCursor)
     query = """
         SELECT
-            task.id,
-            task.user_id,
-            task.task_name,
-            task.task_description,
-            task.created_at,
-            task.due_at,
+            tasks.id,
+            tasks.user_id,
+            tasks.task_name,
+            tasks.task_description,
+            tasks.created_at,
+            tasks.due_at,
             statuses.status_name AS status
         FROM tasks
         LEFT JOIN statuses
-            ON task.current_status = statuses.id
-        WHERE task.user_id = %s
+            ON tasks.current_status = statuses.id
+        WHERE tasks.user_id = %s
     """
     params = [user_id]
 
-    if status:
+    if status is not None:
         query += " AND status = %s"
         params.append(status)
 
-    if due_before:
-        query += " AND due_date < %s"
+    if due_before is not None:
+        query += " AND due_at < %s"
         params.append(due_before)
 
-    if due_after:
-        query += " AND due_date > %s"
+    if due_after is not None:
+        query += " AND due_at > %s"
         params.append(due_after)
 
-    cursor.execute(query, tuple(params))
-    tasks = cursor.fetchall()
-    cursor.close()
+    query += " ORDER BY tasks.created_at DESC"
+
+    with conn.cursor(cursor_factory=RealDictCursor) as cursor:
+        cursor.execute(query, tuple(params))
+        tasks = cursor.fetchall()
+
     return tasks
-
-@router.get("/{task_id}")
-def get_task(
-    user_id: int, # For when authentication is implemented
-    task_id: int, 
-    conn = Depends(get_db)
-):
-    cursor = conn.cursor(cursor_factory=RealDictCursor)
-    cursor.execute(
-        """
-        SELECT
-            task.id,
-            task.user_id,
-            task.task_name,
-            task.task_description,
-            task.created_at,
-            task.due_at,
-            statuses.status_name AS status
-        FROM tasks
-        LEFT JOIN statuses
-            ON task.current_status = statuses.id
-        WHERE task.user_id = %s AND task.id = %s
-        """,
-        (user_id, task_id)
-    )
-    task = cursor.fetchone()
-    cursor.close()
-
-    if not task:
-        raise HTTPException(status_code=404, detail="Task not found")
-
-    return task
 
 @router.post("/")
 def create_task(
-    user_id: int, # For when authentication is implemented
     task: TaskCreate,
-    conn = Depends(get_db)
-):
-    cursor = conn.cursor(cursor_factory=RealDictCursor)
-    cursor.execute(
-        """
-        INSERT INTO tasks (user_id, task_name, task_description, due_at, current_status)
-        VALUES (
-            %s, %s, %s,
-            COALESCE(%s, NOW()),
-            (SELECT id FROM statuses WHERE status_name = 'in_progress' LIMIT 1)
-        )
-        RETURNING *
-        """,
-        (user_id, task.title, task.description, task.due_date)
-    )
-
-    new_task = cursor.fetchone()
-    conn.commit()
-    cursor.close()
-
-    return new_task
-
-@router.put("/{task_id}")
-def update_task(
-    task_id: int,
-    task: TaskUpdate,
-    user_id: int,
+    user_id: int,  # Temporary until authentication
     conn=Depends(get_db)
 ):
     query = """
-        UPDATE task
-        SET
-            task_name = COALESCE(%s, task_name),
-            task_description = COALESCE(%s, task_description),
-            due_at = COALESCE(%s, due_at),
-            current_status = COALESCE(
-                (SELECT id FROM statuses WHERE status_name = %s),
+        WITH inserted AS (
+            INSERT INTO tasks (
+                user_id,
+                task_name,
+                task_description,
+                due_at,
                 current_status
             )
-        WHERE id = %s AND user_id = %s
-        RETURNING *
+            VALUES (
+                %s, %s, %s,
+                COALESCE(%s, NOW()),
+                (SELECT id FROM statuses
+                 WHERE status_name = 'pending' LIMIT 1)
+            )
+            RETURNING *
+        )
+        SELECT
+            inserted.id,
+            inserted.user_id,
+            inserted.task_name,
+            inserted.task_description,
+            inserted.created_at,
+            inserted.due_at,
+            statuses.status_name AS status
+        FROM inserted
+        LEFT JOIN statuses
+            ON inserted.current_status = statuses.id
     """
 
-    with conn.cursor(cursor_factory=RealDictCursor) as cur:
-        cur.execute(query, (
-            task.title,
-            task.description,
-            task.due_date,
-            task.status,
-            task_id,
-            user_id
-        ))
+    try:
+        with conn.cursor(cursor_factory=RealDictCursor) as cursor:
+            cursor.execute(query, (
+                user_id,
+                task.title,
+                task.description,
+                task.due_date
+            ))
+            new_task = cursor.fetchone()
 
-        updated_task = cur.fetchone()
+        if new_task is None:
+            conn.rollback()
+            raise HTTPException(
+                status_code=400,
+                detail="Failed to create task"
+            )
 
-    if updated_task is None:
+        conn.commit()
+        return new_task
+
+    except Exception:
         conn.rollback()
-        raise HTTPException(status_code=404, detail="Task not found")
+        raise
 
-    conn.commit()
+@router.patch("/{task_id}")
+def update_task(
+    task_id: int,
+    task: TaskUpdate,
+    user_id: int,  # Temporary until authentication
+    conn=Depends(get_db)
+):
+    query = """
+        WITH updated AS (
+            UPDATE tasks
+            SET
+                task_name = COALESCE(%s, task_name),
+                task_description = COALESCE(%s, task_description),
+                due_at = COALESCE(%s, due_at),
+                current_status = COALESCE(
+                    (SELECT id FROM statuses
+                     WHERE status_name = %s),
+                    current_status
+                )
+            WHERE id = %s AND user_id = %s
+            RETURNING *
+        )
+        SELECT
+            updated.id,
+            updated.user_id,
+            updated.task_name,
+            updated.task_description,
+            updated.created_at,
+            updated.due_at,
+            statuses.status_name AS status
+        FROM updated
+        LEFT JOIN statuses
+            ON updated.current_status = statuses.id
+    """
 
-    return updated_task
+    try:
+        with conn.cursor(cursor_factory=RealDictCursor) as cursor:
+            cursor.execute(query, (
+                task.title,
+                task.description,
+                task.due_date,
+                task.status,
+                task_id,
+                user_id
+            ))
+
+            updated_task = cursor.fetchone()
+
+        if updated_task is None:
+            conn.rollback()
+            raise HTTPException(
+                status_code=404,
+                detail="Task not found"
+            )
+
+        conn.commit()
+        return updated_task
+
+    except HTTPException:
+        raise
+    except Exception:
+        conn.rollback()
+        raise
