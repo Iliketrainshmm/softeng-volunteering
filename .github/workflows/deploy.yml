@@ -1,9 +1,7 @@
-name: CI/CD
+name: Deploy
 
 on:
   push:
-    branches: [main]
-  pull_request:
     branches: [main]
 
 jobs:
@@ -49,11 +47,21 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: backend-src
+          file: backend-src/server.Dockerfile
           push: true
           tags: ghcr.io/iliketrainshmm/softeng-volunteering-backend:latest
 
+  migrate-db:
+    needs: [lint, test]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Apply schema to Neon
+        run: psql "${{ secrets.DATABASE_URL_POOLED }}" -f backend-src/sql/schema.sql
+
   deploy:
-    needs: [build-and-push]
+    needs: [build-and-push, migrate-db]
     runs-on: ubuntu-latest
     steps:
       - name: Deploy to Render
