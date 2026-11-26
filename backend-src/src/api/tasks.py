@@ -9,10 +9,25 @@ from db import get_db
 
 router = APIRouter(prefix="/tasks")
 
+class TaskGet(BaseModel):
+    id: int
+    user_id: int
+    title: str
+    description: Optional[str] = None
+    created_at: datetime
+    due_date: Optional[datetime] = None
+    status: Optional[str] = None
+
 class TaskCreate(BaseModel):
     title: str
     description: Optional[str] = None
     due_date: Optional[datetime] = None
+
+class TaskUpdate(BaseModel):
+    title: Optional[str] = None
+    description: Optional[str] = None
+    due_date: Optional[datetime] = None
+    status: Optional[str] = None
 
 @router.get("/")
 def get_tasks(
@@ -113,3 +128,44 @@ def create_task(
     cursor.close()
 
     return new_task
+
+@router.put("/{task_id}")
+def update_task(
+    task_id: int,
+    task: TaskUpdate,
+    user_id: int,
+    conn=Depends(get_db)
+):
+    query = """
+        UPDATE task
+        SET
+            task_name = COALESCE(%s, task_name),
+            task_description = COALESCE(%s, task_description),
+            due_at = COALESCE(%s, due_at),
+            current_status = COALESCE(
+                (SELECT id FROM statuses WHERE status_name = %s),
+                current_status
+            )
+        WHERE id = %s AND user_id = %s
+        RETURNING *
+    """
+
+    with conn.cursor(cursor_factory=RealDictCursor) as cur:
+        cur.execute(query, (
+            task.title,
+            task.description,
+            task.due_date,
+            task.status,
+            task_id,
+            user_id
+        ))
+
+        updated_task = cur.fetchone()
+
+    if updated_task is None:
+        conn.rollback()
+        raise HTTPException(status_code=404, detail="Task not found")
+
+    conn.commit()
+
+    return updated_task
