@@ -1,21 +1,16 @@
 import datetime
 
+
 def test_get_tasks(real_client):
     response = real_client.post(
         "/api/tasks/",
         params={"user_id": 1},
-        json={
-            "task_name": "Test task",
-            "task_description": "Testing task creation"
-        }
+        json={"task_name": "Test task", "task_description": "Testing task creation"},
     )
 
     assert response.status_code == 200
 
-    response = real_client.get(
-        "/api/tasks/",
-        params={"user_id": 1}
-    )
+    response = real_client.get("/api/tasks/", params={"user_id": 1})
 
     assert response.status_code == 200
 
@@ -29,20 +24,34 @@ def test_get_tasks_with_filters(real_client):
     real_client.post(
         "/api/tasks/",
         params={"user_id": 1},
-        json={"task_name": "Pending task", "task_description": "This task is pending", "due_date": (datetime.datetime.now() + datetime.timedelta(days=1)).isoformat()}
+        json={
+            "task_name": "Pending task",
+            "task_description": "This task is pending",
+            "due_date": (
+                datetime.datetime.now() + datetime.timedelta(days=1)
+            ).isoformat(),
+        },
     )
     real_client.post(
         "/api/tasks/",
         params={"user_id": 1},
-        json={"task_name": "Pending task 2", "task_description": "This task is pending", "due_date": (datetime.datetime.now() + datetime.timedelta(days=3)).isoformat()}
+        json={
+            "task_name": "Pending task 2",
+            "task_description": "This task is pending",
+            "due_date": (
+                datetime.datetime.now() + datetime.timedelta(days=3)
+            ).isoformat(),
+        },
     )
 
     response = real_client.get(
         "/api/tasks/",
         params={
             "user_id": 1,
-            "due_after": (datetime.datetime.now() + datetime.timedelta(days=2)).isoformat(),
-        }
+            "due_after": (
+                datetime.datetime.now() + datetime.timedelta(days=2)
+            ).isoformat(),
+        },
     )
 
     assert response.status_code == 200
@@ -54,22 +63,17 @@ def test_get_tasks_with_filters(real_client):
 
 
 def test_get_tasks_empty(real_client):
-    response = real_client.get(
-        "/api/tasks/",
-        params={"user_id": 1}
-    )
+    response = real_client.get("/api/tasks/", params={"user_id": 1})
 
     assert response.status_code == 200
     assert response.json() == []
+
 
 def test_create_task(real_client):
     response = real_client.post(
         "/api/tasks/",
         params={"user_id": 1},
-        json={
-            "task_name": "New Task",
-            "task_description": "This is a new task"
-        }
+        json={"task_name": "New Task", "task_description": "This is a new task"},
     )
 
     assert response.status_code == 200
@@ -79,14 +83,15 @@ def test_create_task(real_client):
     assert task["task_description"] == "This is a new task"
     assert task["current_status"] == "PENDING"
 
+
 def test_patch_task(real_client):
     response = real_client.post(
         "/api/tasks/",
         params={"user_id": 1},
         json={
             "task_name": "Task to Update",
-            "task_description": "This task will be updated"
-        }
+            "task_description": "This task will be updated",
+        },
     )
     assert response.status_code == 200
     task_id = response.json()["id"]
@@ -96,8 +101,8 @@ def test_patch_task(real_client):
         params={"user_id": 1},
         json={
             "task_name": "Updated Task Title",
-            "task_description": "Updated description"
-        }
+            "task_description": "Updated description",
+        },
     )
 
     assert response.status_code == 200
