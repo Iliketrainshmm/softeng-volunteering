@@ -16,7 +16,10 @@ dev = [
     "pytest>=9.2.0",
     "pytest-xdist>=3.8.0",
     "ruff",
+    "testcontainers[postgres]>=4.15.0",
 ]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
+testpaths = ["tests"]
+markers = ["integration: tests that need a real Postgres (Docker)"]
