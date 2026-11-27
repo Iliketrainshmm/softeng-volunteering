@@ -22,6 +22,7 @@ services:
       - db
     environment:
       DATABASE_URL: postgresql://postgres:postgres@db:5432/volunteering
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-dev-secret-key}
 
 volumes:
   pgdata:
