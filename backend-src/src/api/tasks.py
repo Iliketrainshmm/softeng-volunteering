@@ -18,12 +18,12 @@ class TaskUpdate(BaseModel):
     title: Optional[str] = None
     description: Optional[str] = None
     due_date: Optional[datetime] = None
-    status: Optional[Literal["pending", "in_progress", "completed"]] = None
+    status: Optional[Literal["PENDING", "IN_PROGRESS", "COMPLETED"]] = None
 
 @router.get("/")
 def get_tasks(
     user_id: int, # For when authentication is implemented
-    status:Optional[Literal["pending", "in_progress", "completed"]] = None,
+    status:Optional[Literal["PENDING", "IN_PROGRESS", "COMPLETED"]] = None,
     due_before: Optional[datetime] = None,
     due_after: Optional[datetime] = None,
     conn = Depends(get_db)

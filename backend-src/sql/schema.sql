@@ -70,4 +70,4 @@ CREATE TABLE IF NOT EXISTS tasks (
 
 INSERT INTO roles (title) VALUES ('ADMIN'), ('USER') ON CONFLICT DO NOTHING;
 INSERT INTO statuses (status_name)
-VALUES('pending'), ('in_progress'), ('completed') ON CONFLICT DO NOTHING;
+VALUES('PENDING'), ('IN_PROGRESS'), ('COMPLETED') ON CONFLICT DO NOTHING;
