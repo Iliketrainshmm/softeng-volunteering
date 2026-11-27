@@ -3,6 +3,7 @@ from datetime import UTC, datetime, timedelta
 from typing import ClassVar, Self
 
 import jwt
+from asyncpg import Record
 from pydantic import AwareDatetime, BaseModel, ConfigDict, FutureDatetime
 
 
@@ -10,6 +11,15 @@ class DbModel(BaseModel):
     model_config: ClassVar[ConfigDict] = ConfigDict(
         extra="ignore", frozen=True, from_attributes=True, populate_by_name=True
     )
+
+    @classmethod
+    def from_db(cls, record: Record) -> Self:
+        """
+        Deserialise database row into model
+        :param record: PG row
+        :return: Model instance
+        """
+        return cls.model_validate(dict(record))
 
 
 class CreateDbModel(BaseModel):
@@ -41,7 +51,7 @@ class JWTToken(BaseModel):
         :param algorithm: Algorithm used for hashing
         :return: JWT token string
         """
-        return jwt.encode(self.model_dump(mode="json"), key, algorithm=algorithm)
+        return jwt.encode(self.model_dump(), key, algorithm=algorithm)
 
     @classmethod
     def decode(
@@ -80,23 +90,9 @@ class UserRequest(BaseModel):
 
 class UserResponse(BaseModel):
     model_config: ClassVar[ConfigDict] = ConfigDict(
-        extra="forbid", frozen=True, from_attributes=True, populate_by_name=True
+        extra="ignore", frozen=True, from_attributes=True, populate_by_name=True
     )
     id: int
     username: str
     created_at: AwareDatetime
     updated_at: AwareDatetime
-
-    @classmethod
-    def from_db_model(cls, user: User) -> UserResponse:
-        """
-        Create a `UserResponse` object from a `User` database model
-        :param user: Database user model
-        :return: `UserResponse` model
-        """
-        return cls(
-            id=user.id,
-            username=user.username,
-            created_at=user.created_at,
-            updated_at=user.updated_at,
-        )

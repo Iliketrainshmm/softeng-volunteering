@@ -1,6 +1,5 @@
 from typing import Annotated
 
-import asyncpg
 import bcrypt
 from asyncpg import Connection
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -10,7 +9,7 @@ from jwt import ExpiredSignatureError, InvalidTokenError
 from pydantic import ValidationError
 
 from src.config import ServerConfig, get_config
-from src.db import create_user, get_db, get_user_from_username
+from src.db import DBUniqueError, create_user, get_db, get_user_from_username
 from src.models import CreateUser, JWTToken, UserRequest, UserResponse
 
 router = APIRouter()
@@ -40,11 +39,11 @@ async def register(
         user = await create_user(
             db, CreateUser(username=body.username, password=hashed_password)
         )
-    except asyncpg.UniqueViolationError:
+    except DBUniqueError:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail="Username already taken"
         )
-    return UserResponse.from_db_model(user)
+    return UserResponse.model_validate(user)
 
 
 @router.post("/login")
@@ -72,7 +71,7 @@ async def login(
         content={
             "access_token": token.encode(config.jwt_secret_key),
             "token_type": "bearer",
-            "user": UserResponse.from_db_model(user).model_dump(mode="json"),
+            "user": UserResponse.model_validate(user).model_dump(mode="json"),
         },
         status_code=status.HTTP_200_OK,
     )
@@ -97,7 +96,7 @@ async def get_current_user(
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Token expired"
         )
-    except InvalidTokenError, ValidationError:
+    except (InvalidTokenError, ValidationError):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token"
         )
@@ -107,4 +106,4 @@ async def get_current_user(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found"
         )
 
-    return UserResponse.from_db_model(user)
+    return UserResponse.model_validate(user)

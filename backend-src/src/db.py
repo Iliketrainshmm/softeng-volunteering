@@ -1,4 +1,4 @@
-from collections.abc import AsyncGenerator, Callable
+from collections.abc import AsyncGenerator, Callable, Coroutine
 from contextlib import asynccontextmanager
 from functools import wraps
 
@@ -19,13 +19,13 @@ class DBUniqueError(DBError):
 
 
 
-def except_db_err[**P, R](func: Callable[P, R]) -> Callable[P, R]:
+def except_db_err[**P, R](func: Callable[P, Coroutine[None, None, R]]) -> Callable[P, Coroutine[None, None, R]]:
     """Global exception handler for database operations"""
 
     @wraps(func)
-    def _wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
+    async def _wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
         try:
-            return func(*args, **kwargs)
+            return await func(*args, **kwargs)
         except asyncpg.UniqueViolationError as err:
             raise DBUniqueError from err
         except DBError:
@@ -54,7 +54,6 @@ async def get_db_contextmanager(
         yield conn
 
 
-@except_db_err
 async def get_db(
     request: Request,
 ) -> AsyncGenerator[Connection]:
@@ -82,7 +81,7 @@ async def get_user_from_username(db: Connection, username: str) -> User | None:
         username,
     )
 
-    return User.model_validate(row) if row else None
+    return User.from_db(row) if row else None
 
 
 @except_db_err
@@ -98,4 +97,7 @@ async def create_user(db: Connection, user: CreateUser) -> User:
         user.username,
         user.password,
     )
-    return User.model_validate(row)
+    if not row:
+        raise DBError("Failed to create user")
+
+    return User.from_db(row)
