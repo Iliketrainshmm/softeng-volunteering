@@ -80,7 +80,9 @@ def create_task(
                 current_status
             )
             VALUES (
-                %s, %s, %s,
+                %s, 
+                COALESCE(%s, ''),
+                COALESCE(%s, ''),
                 COALESCE(%s, NOW()),
                 (SELECT id FROM statuses
                  WHERE status_name = 'PENDING' LIMIT 1)
