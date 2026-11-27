@@ -10,20 +10,20 @@ from src.db import get_db
 router = APIRouter(prefix="/tasks")
 
 class TaskCreate(BaseModel):
-    title: str
-    description: Optional[str] = None
+    task_name: str
+    task_description: Optional[str] = None
     due_date: Optional[datetime] = None
 
 class TaskUpdate(BaseModel):
-    title: Optional[str] = None
-    description: Optional[str] = None
+    task_name: Optional[str] = None
+    task_description: Optional[str] = None
     due_date: Optional[datetime] = None
-    status: Optional[Literal["PENDING", "IN_PROGRESS", "COMPLETED"]] = None
+    current_status: Optional[Literal["PENDING", "IN_PROGRESS", "COMPLETED"]] = None
 
 @router.get("/")
 def get_tasks(
     user_id: int, # For when authentication is implemented
-    status:Optional[Literal["PENDING", "IN_PROGRESS", "COMPLETED"]] = None,
+    current_status:Optional[Literal["PENDING", "IN_PROGRESS", "COMPLETED"]] = None,
     due_before: Optional[datetime] = None,
     due_after: Optional[datetime] = None,
     conn = Depends(get_db)
@@ -36,7 +36,7 @@ def get_tasks(
             tasks.task_description,
             tasks.created_at,
             tasks.due_at,
-            statuses.status_name AS status
+            statuses.status_name AS current_status
         FROM tasks
         LEFT JOIN statuses
             ON tasks.current_status = statuses.id
@@ -44,9 +44,9 @@ def get_tasks(
     """
     params = [user_id]
 
-    if status is not None:
+    if current_status is not None:
         query += " AND statuses.status_name = %s"
-        params.append(status)
+        params.append(current_status)
 
     if due_before is not None:
         query += " AND tasks.due_at < %s"
@@ -96,7 +96,7 @@ def create_task(
             inserted.task_description,
             inserted.created_at,
             inserted.due_at,
-            statuses.status_name AS status
+            statuses.status_name AS current_status
         FROM inserted
         LEFT JOIN statuses
             ON inserted.current_status = statuses.id
@@ -106,8 +106,8 @@ def create_task(
         with conn.cursor(cursor_factory=RealDictCursor) as cursor:
             cursor.execute(query, (
                 user_id,
-                task.title,
-                task.description,
+                task.task_name,
+                task.task_description,
                 task.due_date
             ))
             new_task = cursor.fetchone()
@@ -156,7 +156,7 @@ def update_task(
             updated.task_description,
             updated.created_at,
             updated.due_at,
-            statuses.status_name AS status
+            statuses.status_name AS current_status
         FROM updated
         LEFT JOIN statuses
             ON updated.current_status = statuses.id
@@ -165,10 +165,10 @@ def update_task(
     try:
         with conn.cursor(cursor_factory=RealDictCursor) as cursor:
             cursor.execute(query, (
-                task.title,
-                task.description,
+                task.task_name,
+                task.task_description,
                 task.due_date,
-                task.status,
+                task.current_status,
                 task_id,
                 user_id
             ))
