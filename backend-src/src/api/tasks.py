@@ -5,7 +5,7 @@ from datetime import datetime
 
 from psycopg2.extras import RealDictCursor
 
-from db import get_db
+from src.db import get_db
 
 router = APIRouter(prefix="/tasks")
 
@@ -23,7 +23,7 @@ class TaskUpdate(BaseModel):
 @router.get("/")
 def get_tasks(
     user_id: int, # For when authentication is implemented
-    status: Optional[str] = None,
+    status:Optional[Literal["pending", "in_progress", "completed"]] = None,
     due_before: Optional[datetime] = None,
     due_after: Optional[datetime] = None,
     conn = Depends(get_db)
@@ -45,15 +45,15 @@ def get_tasks(
     params = [user_id]
 
     if status is not None:
-        query += " AND status = %s"
+        query += " AND statuses.status_name = %s"
         params.append(status)
 
     if due_before is not None:
-        query += " AND due_at < %s"
+        query += " AND tasks.due_at < %s"
         params.append(due_before)
 
     if due_after is not None:
-        query += " AND due_at > %s"
+        query += " AND tasks.due_at > %s"
         params.append(due_after)
 
     query += " ORDER BY tasks.created_at DESC"
@@ -119,7 +119,8 @@ def create_task(
 
         conn.commit()
         return new_task
-
+    except HTTPException:
+        raise
     except Exception:
         conn.rollback()
         raise
