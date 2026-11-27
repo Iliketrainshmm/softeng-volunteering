@@ -3,7 +3,7 @@ from datetime import UTC, datetime, timedelta
 from typing import ClassVar, Self
 
 import jwt
-from pydantic import AwareDatetime, BaseModel, ConfigDict
+from pydantic import AwareDatetime, BaseModel, ConfigDict, FutureDatetime
 
 
 class DbModel(BaseModel):
@@ -22,7 +22,7 @@ class JWTToken(BaseModel):
     ttl: ClassVar[timedelta] = timedelta(hours=24)
 
     username: str
-    expires: AwareDatetime
+    exp: FutureDatetime
 
     @classmethod
     def create_token(cls, username: str, issued_at: datetime | None = None) -> Self:
@@ -32,9 +32,7 @@ class JWTToken(BaseModel):
         :param issued_at: Time of issue, defaults to now
         :return: `JWTToken` model
         """
-        return cls(
-            username=username, expires=(issued_at or datetime.now(UTC)) + cls.ttl
-        )
+        return cls(username=username, exp=(issued_at or datetime.now(UTC)) + cls.ttl)
 
     def encode(self, key: str, algorithm: str = "HS256") -> str:
         """
@@ -46,7 +44,9 @@ class JWTToken(BaseModel):
         return jwt.encode(self.model_dump(mode="json"), key, algorithm=algorithm)
 
     @classmethod
-    def decode(cls, credentials: str | bytes, key: str, algorithms: Sequence[str] = ("HS256",)) -> Self:
+    def decode(
+        cls, credentials: str | bytes, key: str, algorithms: Sequence[str] = ("HS256",)
+    ) -> Self:
         """
         Decodes JWT token into a `JWTToken` model
         :param credentials: JWT token string
@@ -98,5 +98,5 @@ class UserResponse(BaseModel):
             id=user.id,
             username=user.username,
             created_at=user.created_at,
-            updated_at=user.updated_at
+            updated_at=user.updated_at,
         )

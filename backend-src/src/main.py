@@ -1,14 +1,20 @@
-import os
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
 
+import asyncpg
 from fastapi import FastAPI
 
-from src.config import ServerConfig
 from src.auth import router as auth_router
+from src.config import get_config
 
-config = ServerConfig(
-    database_url=os.environ["DATABASE_URL"],
-    jwt_secret_key=os.environ["JWT_SECRET_KEY"],
-)
 
-app = FastAPI()
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
+    config = get_config()
+    app.state.pool = await asyncpg.create_pool(config.database_url)
+    yield
+    await app.state.pool.close()
+
+
+app = FastAPI(lifespan=lifespan)
 app.include_router(auth_router, prefix="/auth")

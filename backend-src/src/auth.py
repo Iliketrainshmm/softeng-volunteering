@@ -1,17 +1,17 @@
-from fastapi.responses import JSONResponse
-from datetime import UTC, datetime
 from typing import Annotated
 
+import asyncpg
 import bcrypt
 from asyncpg import Connection
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from jwt import InvalidTokenError
+from jwt import ExpiredSignatureError, InvalidTokenError
 from pydantic import ValidationError
 
 from src.config import ServerConfig, get_config
 from src.db import create_user, get_db, get_user_from_username
-from src.models import CreateUser, JWTToken, User, UserRequest, UserResponse
+from src.models import CreateUser, JWTToken, UserRequest, UserResponse
 
 router = APIRouter()
 _bearer = HTTPBearer()
@@ -26,7 +26,9 @@ def _hash_password(plain_password: str) -> str:
 
 
 @router.post("/register", status_code=status.HTTP_201_CREATED)
-async def register(body: UserRequest, db: Annotated[Connection, Depends(get_db)]) -> UserResponse:
+async def register(
+    body: UserRequest, db: Annotated[Connection, Depends(get_db)]
+) -> UserResponse:
     """
     Creates a new user
     :param body:
@@ -34,13 +36,15 @@ async def register(body: UserRequest, db: Annotated[Connection, Depends(get_db)]
     :return:
     """
     hashed_password = _hash_password(body.password)  # do not access raw password
-    if await get_user_from_username(db, body.username) is not None:
+    try:
+        user = await create_user(
+            db, CreateUser(username=body.username, password=hashed_password)
+        )
+    except asyncpg.UniqueViolationError:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail="Username already taken"
         )
-    return UserResponse.from_db_model(await create_user(
-        db, CreateUser(username=body.username, password=hashed_password)
-    ))
+    return UserResponse.from_db_model(user)
 
 
 @router.post("/login")
@@ -89,17 +93,16 @@ async def get_current_user(
     """
     try:
         payload = JWTToken.decode(credentials.credentials, config.jwt_secret_key)
-        if datetime.now(UTC) > payload.expires:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED, detail="Token expired"
-            )
-        username = payload.username
-    except (InvalidTokenError, ValidationError):
+    except ExpiredSignatureError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Token expired"
+        )
+    except InvalidTokenError, ValidationError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token"
         )
 
-    if not (user := await get_user_from_username(db, username)):
+    if not (user := await get_user_from_username(db, payload.username)):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found"
         )

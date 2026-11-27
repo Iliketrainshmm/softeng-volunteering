@@ -1,12 +1,13 @@
 import asyncio
 import os
+from pathlib import Path
 
 import asyncpg
 
 
 def init_db() -> None:
     """helper method to initialise the database"""
-    with open("backend-src/sql/schema.sql", "r") as f:
+    with open(Path(__file__).parent / "sql" / "schema.sql", "r") as f:
         schema_sql = f.read()
 
     async def _run() -> None:
