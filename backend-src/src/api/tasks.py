@@ -9,10 +9,12 @@ from src.db import get_db
 
 router = APIRouter(prefix="/tasks")
 
+
 class TaskCreate(BaseModel):
     task_name: str
     task_description: Optional[str] = None
     due_date: Optional[datetime] = None
+
 
 class TaskUpdate(BaseModel):
     task_name: Optional[str] = None
@@ -20,13 +22,14 @@ class TaskUpdate(BaseModel):
     due_date: Optional[datetime] = None
     current_status: Optional[Literal["PENDING", "IN_PROGRESS", "COMPLETED"]] = None
 
+
 @router.get("/")
 def get_tasks(
-    user_id: int, # For when authentication is implemented
-    current_status:Optional[Literal["PENDING", "IN_PROGRESS", "COMPLETED"]] = None,
+    user_id: int,  # For when authentication is implemented
+    current_status: Optional[Literal["PENDING", "IN_PROGRESS", "COMPLETED"]] = None,
     due_before: Optional[datetime] = None,
     due_after: Optional[datetime] = None,
-    conn = Depends(get_db)
+    conn=Depends(get_db),
 ):
     query = """
         SELECT
@@ -64,11 +67,12 @@ def get_tasks(
 
     return tasks
 
+
 @router.post("/")
 def create_task(
     task: TaskCreate,
     user_id: int,  # Temporary until authentication
-    conn=Depends(get_db)
+    conn=Depends(get_db),
 ):
     query = """
         WITH inserted AS (
@@ -104,20 +108,14 @@ def create_task(
 
     try:
         with conn.cursor(cursor_factory=RealDictCursor) as cursor:
-            cursor.execute(query, (
-                user_id,
-                task.task_name,
-                task.task_description,
-                task.due_date
-            ))
+            cursor.execute(
+                query, (user_id, task.task_name, task.task_description, task.due_date)
+            )
             new_task = cursor.fetchone()
 
         if new_task is None:
             conn.rollback()
-            raise HTTPException(
-                status_code=400,
-                detail="Failed to create task"
-            )
+            raise HTTPException(status_code=400, detail="Failed to create task")
 
         conn.commit()
         return new_task
@@ -127,12 +125,13 @@ def create_task(
         conn.rollback()
         raise
 
+
 @router.patch("/{task_id}")
 def update_task(
     task_id: int,
     task: TaskUpdate,
     user_id: int,  # Temporary until authentication
-    conn=Depends(get_db)
+    conn=Depends(get_db),
 ):
     query = """
         WITH updated AS (
@@ -164,23 +163,23 @@ def update_task(
 
     try:
         with conn.cursor(cursor_factory=RealDictCursor) as cursor:
-            cursor.execute(query, (
-                task.task_name,
-                task.task_description,
-                task.due_date,
-                task.current_status,
-                task_id,
-                user_id
-            ))
+            cursor.execute(
+                query,
+                (
+                    task.task_name,
+                    task.task_description,
+                    task.due_date,
+                    task.current_status,
+                    task_id,
+                    user_id,
+                ),
+            )
 
             updated_task = cursor.fetchone()
 
         if updated_task is None:
             conn.rollback()
-            raise HTTPException(
-                status_code=404,
-                detail="Task not found"
-            )
+            raise HTTPException(status_code=404, detail="Task not found")
 
         conn.commit()
         return updated_task

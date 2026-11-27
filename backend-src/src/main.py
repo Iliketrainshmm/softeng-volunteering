@@ -3,7 +3,8 @@ from pydantic import BaseModel
 from src.api import router
 
 app = FastAPI()
-app.include_router(router) 
+app.include_router(router)
+
 
 @app.get("/")
 def read_root():
