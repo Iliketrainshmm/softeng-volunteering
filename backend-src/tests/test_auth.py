@@ -36,12 +36,16 @@ async def test_login(client: AsyncClient):
 async def test_login_wrong_password(client: AsyncClient):
     user = _unique_user()
     await client.post("/api/auth/register", json=user)
-    response = await client.post("/api/auth/login", json={"username": user["username"], "password": "wrong"})
+    response = await client.post(
+        "/api/auth/login", json={"username": user["username"], "password": "wrong"}
+    )
     assert response.status_code == 401
 
 
 async def test_login_nonexistent_user(client: AsyncClient):
-    response = await client.post("/api/auth/login", json={"username": "doesnotexist", "password": "pass"})
+    response = await client.post(
+        "/api/auth/login", json={"username": "doesnotexist", "password": "pass"}
+    )
     assert response.status_code == 401
 
 
@@ -51,7 +55,9 @@ async def test_me(client: AsyncClient):
     login_response = await client.post("/api/auth/login", json=user)
     token = login_response.json()["access_token"]
 
-    response = await client.get("/api/auth/me", headers={"Authorization": f"Bearer {token}"})
+    response = await client.get(
+        "/api/auth/me", headers={"Authorization": f"Bearer {token}"}
+    )
     assert response.status_code == 200
     data = response.json()
     assert data["username"] == user["username"]
@@ -64,5 +70,7 @@ async def test_me_no_token(client: AsyncClient):
 
 
 async def test_me_invalid_token(client: AsyncClient):
-    response = await client.get("/api/auth/me", headers={"Authorization": "Bearer invalid.token.here"})
+    response = await client.get(
+        "/api/auth/me", headers={"Authorization": "Bearer invalid.token.here"}
+    )
     assert response.status_code == 401

@@ -13,13 +13,13 @@ class DBError(Exception):
     """Base database error"""
 
 
-
 class DBUniqueError(DBError):
     """Database uniqueness violation error"""
 
 
-
-def except_db_err[**P, R](func: Callable[P, Coroutine[None, None, R]]) -> Callable[P, Coroutine[None, None, R]]:
+def except_db_err[**P, R](
+    func: Callable[P, Coroutine[None, None, R]],
+) -> Callable[P, Coroutine[None, None, R]]:
     """Global exception handler for database operations"""
 
     @wraps(func)

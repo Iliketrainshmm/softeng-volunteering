@@ -13,7 +13,9 @@ from src.main import app
 
 SCHEMA_PATH = Path(__file__).parents[1] / "sql" / "schema.sql"
 
-TEST_CONFIG = ServerConfig(database_url="postgresql://test:test@localhost/test", jwt_secret_key="test-secret")
+TEST_CONFIG = ServerConfig(
+    database_url="postgresql://test:test@localhost/test", jwt_secret_key="test-secret"
+)
 
 
 @pytest.fixture(scope="session")
