@@ -83,7 +83,7 @@ def create_task(
                 %s, %s, %s,
                 COALESCE(%s, NOW()),
                 (SELECT id FROM statuses
-                 WHERE status_name = 'pending' LIMIT 1)
+                 WHERE status_name = 'PENDING' LIMIT 1)
             )
             RETURNING *
         )
