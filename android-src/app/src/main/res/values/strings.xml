@@ -13,11 +13,18 @@
 
     <string name="signup_signupTitle">Sign Up</string>
     <string name="signup_confirmPassword">Confirm Password:</string>
+    <string name="signup_valid">Your password must:\nBe between 8 and 128 characters long\nContain at least one letter (a–Z)\nContain at least one digit (0–9)\nContain at least one special character\n?!@%.,:;&amp;$-_+=()[]{}&lt;&gt;</string>
     <string name="signup_create">Create Account</string>
 
     <string name="error_emptyUsername">Username cannot be empty</string>
     <string name="error_emptyPassword">Password cannot be empty</string>
     <string name="error_passwordMatch">Passwords do not match</string>
+    <string name="error_invalidPasswordShort">Password is too short</string>
+    <string name="error_invalidPasswordLong">Password is too long</string>
+    <string name="error_invalidPasswordLetter">Password must contain at least one letter</string>
+    <string name="error_invalidPasswordDigit">Password must contain at least one digit</string>
+    <string name="error_invalidPasswordSpecial">Password must contain at least one special character</string>
+    <string name="error_invalidPasswordChar">Password contains an invalid character</string>
 
     <string name="btn_back">Back</string>
 </resources>

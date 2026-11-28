@@ -38,33 +38,41 @@
         app:layout_constraintTop_toBottomOf="@id/signupTitle"
         app:layout_constraintStart_toStartOf="parent"
         android:layout_marginStart="20dp"
-        android:layout_marginTop="50dp"
+        android:layout_marginTop="20dp"
         android:text="@string/login_username"
         android:textSize="20sp">
 
     </TextView>
 
-    <EditText
-        android:id="@+id/usernameBox"
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/usernameBoxContainer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:inputType="text"
-        app:endIconMode="clear_text"
-        android:background="@color/white"
-        android:padding="10dp"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toBottomOf="@id/usernameTitle"
         app:layout_constraintBottom_toTopOf="@id/passwordTitle"
-        android:layout_margin="20dp"
-        android:autofillHints="username">
-    </EditText>
+        app:counterEnabled="true"
+        app:counterMaxLength="128">
+        <EditText
+            android:id="@+id/usernameBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:inputType="text"
+            app:endIconMode="clear_text"
+            android:background="@color/white"
+            android:padding="10dp"
+            android:layout_marginVertical="10dp"
+            android:layout_marginHorizontal="20dp"
+            android:autofillHints="username">
+        </EditText>
+    </com.google.android.material.textfield.TextInputLayout>
 
     <TextView
         android:id="@+id/passwordTitle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        app:layout_constraintTop_toBottomOf="@id/usernameBox"
+        app:layout_constraintTop_toBottomOf="@id/usernameBoxContainer"
         app:layout_constraintStart_toStartOf="parent"
         android:layout_marginStart="20dp"
         android:layout_marginTop="20dp"
@@ -73,26 +81,36 @@
 
     </TextView>
 
-    <EditText
-        android:id="@+id/passwordBox"
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/passwordBoxContainer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        app:endIconMode="clear_text"
-        android:background="@color/white"
-        android:padding="10dp"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toBottomOf="@id/passwordTitle"
-        android:layout_margin="20dp"
-        android:inputType="textPassword"
-        android:autofillHints="password">
-    </EditText>
+        app:counterEnabled="true"
+        app:counterMaxLength="128"
+        app:passwordToggleEnabled="true">
+
+        <EditText
+            android:id="@+id/passwordBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:endIconMode="clear_text"
+            android:background="@color/white"
+            android:padding="10dp"
+            android:layout_marginVertical="10dp"
+            android:layout_marginHorizontal="20dp"
+            android:inputType="textPassword"
+            android:autofillHints="password">
+        </EditText>
+    </com.google.android.material.textfield.TextInputLayout>
 
     <TextView
         android:id="@+id/confirmPasswordTitle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        app:layout_constraintTop_toBottomOf="@id/passwordBox"
+        app:layout_constraintTop_toBottomOf="@id/passwordBoxContainer"
         app:layout_constraintStart_toStartOf="parent"
         android:layout_marginStart="20dp"
         android:layout_marginTop="20dp"
@@ -101,20 +119,43 @@
 
     </TextView>
 
-    <EditText
-        android:id="@+id/confirmPasswordBox"
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/confirmPasswordBoxContainer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        app:endIconMode="clear_text"
-        android:background="@color/white"
-        android:padding="10dp"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toBottomOf="@id/confirmPasswordTitle"
-        android:layout_margin="20dp"
-        android:inputType="textPassword"
-        android:autofillHints="password">
-    </EditText>
+        app:counterEnabled="true"
+        app:counterMaxLength="128"
+        app:passwordToggleEnabled="true">
+
+        <EditText
+            android:id="@+id/confirmPasswordBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:endIconMode="clear_text"
+            android:background="@color/white"
+            android:padding="10dp"
+            android:layout_marginVertical="10dp"
+            android:layout_marginHorizontal="20dp"
+            android:inputType="textPassword"
+            android:autofillHints="password">
+        </EditText>
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <TextView
+        android:id="@+id/validText"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:layout_constraintTop_toBottomOf="@id/confirmPasswordBoxContainer"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintBottom_toTopOf="@id/createButton"
+        android:text="@string/signup_valid"
+        android:layout_margin="20dp">
+
+    </TextView>
 
     <Button
         android:id="@+id/createButton"
@@ -123,7 +164,7 @@
         android:textSize="20sp"
         android:text="@string/signup_create"
         android:layout_marginTop="50dp"
-        app:layout_constraintTop_toBottomOf="@id/confirmPasswordBox"
+        app:layout_constraintTop_toBottomOf="@id/validText"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
 

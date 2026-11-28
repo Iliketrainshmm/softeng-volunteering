@@ -35,12 +35,57 @@ class SignupActivity : ComponentActivity() {
                 password2Box.error = getString(R.string.error_passwordMatch)
             }
             else {
-                startActivity(Intent(this, TaskActivity::class.java))
+                when (validatePassword(password1)) {
+                    0 -> startActivity(Intent(this, TaskActivity::class.java))
+                    1 -> password1Box.error = getString(R.string.error_invalidPasswordShort)
+                    2 -> password1Box.error = getString(R.string.error_invalidPasswordLong)
+                    3 -> password1Box.error = getString(R.string.error_invalidPasswordDigit)
+                    4 -> password1Box.error = getString(R.string.error_invalidPasswordSpecial)
+                    5 -> password1Box.error = getString(R.string.error_invalidPasswordChar)
+                    6 -> password1Box.error = getString(R.string.error_invalidPasswordLetter)
+                }
             }
         }
         val backBtn: Button = findViewById(R.id.backButton)
         backBtn.setOnClickListener {
             finish()
         }
+    }
+
+    fun validatePassword(password: String): Int {
+        if (password.length < 8) {
+            return 1
+        }
+        if (password.length > 128) {
+            return 2
+        }
+        val specialChars = arrayOf('?','!','@','%','.',',',':',';','&','$','-','_','+','=','(',')','[',']','{','}','<','>')
+        var hasLetter = false
+        var hasDigit = false
+        var hasSpecial = false
+        for (char in password) {
+            if (char.isDigit()) {
+                hasDigit = true
+            }
+            else if (char in specialChars) {
+                hasSpecial = true
+            }
+            else if (char.isLetter()) {
+                hasLetter = true
+            }
+            else {
+                return 5
+            }
+        }
+        if (!hasDigit) {
+            return 3
+        }
+        if (!hasSpecial) {
+            return 4
+        }
+        if (!hasLetter) {
+            return 6
+        }
+        return 0
     }
 }
