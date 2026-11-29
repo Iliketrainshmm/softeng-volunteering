@@ -3,7 +3,6 @@ from pydantic import BaseModel
 from typing import Optional, Literal
 from datetime import datetime
 
-from psycopg2.extras import RealDictCursor
 
 from src.db import get_db
 

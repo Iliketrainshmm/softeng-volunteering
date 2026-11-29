@@ -6,7 +6,7 @@ import asyncpg
 from asyncpg import Connection, Pool
 from fastapi import Request
 
-from src.models import CreateUser, User
+from src.api.auth.schemas import CreateUser, User
 
 
 class DBError(Exception):

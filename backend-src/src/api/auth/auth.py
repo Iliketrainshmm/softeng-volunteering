@@ -9,8 +9,9 @@ from jwt import ExpiredSignatureError, InvalidTokenError
 from pydantic import ValidationError
 
 from src.config import ServerConfig, get_config
+from src.api.auth.models import JWTToken, UserRequest, UserResponse
+from src.api.auth.schemas import CreateUser
 from src.db import DBUniqueError, create_user, get_db, get_user_from_username
-from src.models import CreateUser, JWTToken, UserRequest, UserResponse
 
 router = APIRouter()
 _bearer = HTTPBearer()
