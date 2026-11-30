@@ -98,9 +98,7 @@ async def get_user_from_username(db: AsyncSession, username: str):
     """
     from src.api.auth.schemas import User
 
-    result = await db.execute(
-        select(UserModel).where(UserModel.username == username)
-    )
+    result = await db.execute(select(UserModel).where(UserModel.username == username))
     user = result.scalars().first()
     return User.model_validate(user) if user else None
 

@@ -26,7 +26,7 @@ async def test_login(client: AsyncClient):
     user = _unique_user()
     await client.post("/api/auth/register", json=user)
     response = await client.post("/api/auth/login", json=user)
-    assert response.status_code == 200
+    assert response.status_code == 200  # http status codes!
     data = response.json()
     assert "access_token" in data
     assert data["token_type"] == "bearer"

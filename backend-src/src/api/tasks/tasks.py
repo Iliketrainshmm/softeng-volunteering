@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Annotated, Literal, Optional
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
@@ -9,20 +9,23 @@ from sqlalchemy.orm import selectinload
 
 from src.db import StatusModel, TaskModel, get_db
 
-router = APIRouter(prefix="/tasks")
+router = APIRouter(prefix="/tasks")  # todo put one layer higher
 
 
+# todo! separate out models
 class TaskCreate(BaseModel):
     task_name: str
-    task_description: Optional[str] = None
-    due_date: Optional[datetime] = None
+    task_description: str | None = None  # todo Optional -> | None
+    due_date: datetime | None = None
 
 
 class TaskUpdate(BaseModel):
-    task_name: Optional[str] = None
-    task_description: Optional[str] = None
-    due_date: Optional[datetime] = None
-    current_status: Optional[Literal["PENDING", "IN_PROGRESS", "COMPLETED"]] = None
+    task_name: str | None = None
+    task_description: str | None = None
+    due_date: datetime | None = None
+    current_status: Literal["PENDING", "IN_PROGRESS", "COMPLETED"] | None = (
+        None  # todo! prefer enum over literals
+    )
 
 
 class TaskResponse(BaseModel):
@@ -35,6 +38,7 @@ class TaskResponse(BaseModel):
     current_status: str | None
 
 
+# todo! this should be a model method
 def _task_to_response(task: TaskModel) -> TaskResponse:
     return TaskResponse(
         id=task.id,
@@ -57,13 +61,14 @@ async def _get_status_id(db: AsyncSession, status_name: str) -> int:
     return status_id
 
 
+# todo! separate out db operations
 @router.get("/")
 async def get_tasks(
-    user_id: int,
+    user_id: int,  # todo! connect auth
     db: Annotated[AsyncSession, Depends(get_db)],
-    current_status: Optional[Literal["PENDING", "IN_PROGRESS", "COMPLETED"]] = None,
-    due_before: Optional[datetime] = None,
-    due_after: Optional[datetime] = None,
+    current_status: Literal["PENDING", "IN_PROGRESS", "COMPLETED"] | None = None,
+    due_before: datetime | None = None,
+    due_after: datetime | None = None,
 ) -> list[TaskResponse]:
     stmt = (
         select(TaskModel)
@@ -92,7 +97,7 @@ async def get_tasks(
 @router.post("/")
 async def create_task(
     task: TaskCreate,
-    user_id: int,
+    user_id: int,  # todo! connect auth
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> TaskResponse:
     status_id = await _get_status_id(db, "PENDING")
@@ -114,7 +119,7 @@ async def create_task(
 async def update_task(
     task_id: int,
     task: TaskUpdate,
-    user_id: int,
+    user_id: int,  # todo! connect auth
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> TaskResponse:
     result = await db.execute(
@@ -124,7 +129,9 @@ async def update_task(
     )
     db_task = result.scalars().first()
     if db_task is None:
-        raise HTTPException(status_code=404, detail="Task not found")
+        raise HTTPException(
+            status_code=404, detail="Task not found"
+        )  # todo! http enums over raw codes
 
     if task.task_name is not None:
         db_task.task_name = task.task_name

@@ -1,11 +1,11 @@
 import datetime
+import uuid
 
 from httpx import AsyncClient
 
 
 async def _register_user(client: AsyncClient) -> int:
     """Register a unique user and return the user id."""
-    import uuid
 
     username = f"taskuser_{uuid.uuid4().hex[:8]}"
     response = await client.post(

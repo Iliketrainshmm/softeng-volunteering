@@ -8,9 +8,9 @@ from jwt import ExpiredSignatureError, InvalidTokenError
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.config import ServerConfig, get_config
 from src.api.auth.models import JWTToken, UserRequest, UserResponse
 from src.api.auth.schemas import CreateUser
+from src.config import ServerConfig, get_config
 from src.db import DBIntegrityError, create_user, get_db, get_user_from_username
 
 router = APIRouter()
@@ -80,13 +80,15 @@ async def login(
 
 @router.get("/me")
 async def get_current_user(
-    credentials: Annotated[HTTPAuthorizationCredentials, Depends(_bearer)],
+    credentials: Annotated[
+        HTTPAuthorizationCredentials, Depends(_bearer)
+    ],  # todo! make depends extractor
     db: Annotated[AsyncSession, Depends(get_db)],
     config: Annotated[ServerConfig, Depends(get_config)],
 ) -> UserResponse:
     """
     Get user information
-    :param credentials:
+    :param credentials: # todo! fill
     :param db:
     :param config:
     :return:

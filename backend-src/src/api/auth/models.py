@@ -6,7 +6,8 @@ import jwt
 from pydantic import AwareDatetime, BaseModel, ConfigDict, FutureDatetime
 
 
-class JWTToken(BaseModel):
+# todo! export this
+class JWTToken(BaseModel):  # todo! rename generic
     ttl: ClassVar[timedelta] = timedelta(hours=24)
 
     username: str

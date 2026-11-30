@@ -3,6 +3,7 @@ from pydantic import AwareDatetime
 from src.db import CreateDbModel, DbModel
 
 
+# todo! probably not needed
 class User(DbModel):
     id: int
     username: str

@@ -8,6 +8,7 @@ class Base(DeclarativeBase):
     pass
 
 
+# todo! rethink table types
 class UserModel(Base):
     __tablename__ = "users"
 
@@ -21,18 +22,16 @@ class UserModel(Base):
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
 
-    tasks: Mapped[list["TaskModel"]] = relationship(back_populates="user")
+    tasks: Mapped[list[TaskModel]] = relationship(back_populates="user")
 
 
 class StatusModel(Base):
     __tablename__ = "statuses"
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-    status_name: Mapped[str] = mapped_column(
-        String(25), unique=True, nullable=False
-    )
+    status_name: Mapped[str] = mapped_column(String(25), unique=True, nullable=False)
 
-    tasks: Mapped[list["TaskModel"]] = relationship(back_populates="status")
+    tasks: Mapped[list[TaskModel]] = relationship(back_populates="status")
 
 
 class TaskModel(Base):
@@ -54,5 +53,5 @@ class TaskModel(Base):
         BigInteger, ForeignKey("statuses.id", ondelete="SET NULL")
     )
 
-    user: Mapped["UserModel | None"] = relationship(back_populates="tasks")
-    status: Mapped["StatusModel | None"] = relationship(back_populates="tasks")
+    user: Mapped[UserModel | None] = relationship(back_populates="tasks")
+    status: Mapped[StatusModel | None] = relationship(back_populates="tasks")
