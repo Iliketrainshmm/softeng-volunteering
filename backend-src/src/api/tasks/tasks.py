@@ -1,10 +1,13 @@
+from datetime import datetime
+from typing import Annotated, Literal, Optional
+
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
-from typing import Optional, Literal
-from datetime import datetime
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
-
-from src.db import get_db
+from src.db import StatusModel, TaskModel, get_db
 
 router = APIRouter(prefix="/tasks")
 
@@ -22,169 +25,116 @@ class TaskUpdate(BaseModel):
     current_status: Optional[Literal["PENDING", "IN_PROGRESS", "COMPLETED"]] = None
 
 
+class TaskResponse(BaseModel):
+    id: int
+    user_id: int | None
+    task_name: str | None
+    task_description: str | None
+    created_at: datetime
+    due_at: datetime
+    current_status: str | None
+
+
+def _task_to_response(task: TaskModel) -> TaskResponse:
+    return TaskResponse(
+        id=task.id,
+        user_id=task.user_id,
+        task_name=task.task_name,
+        task_description=task.task_description,
+        created_at=task.created_at,
+        due_at=task.due_at,
+        current_status=task.status.status_name if task.status else None,
+    )
+
+
+async def _get_status_id(db: AsyncSession, status_name: str) -> int:
+    result = await db.execute(
+        select(StatusModel.id).where(StatusModel.status_name == status_name)
+    )
+    status_id = result.scalar_one_or_none()
+    if status_id is None:
+        raise HTTPException(status_code=400, detail=f"Unknown status: {status_name}")
+    return status_id
+
+
 @router.get("/")
-def get_tasks(
-    user_id: int,  # For when authentication is implemented
+async def get_tasks(
+    user_id: int,
+    db: Annotated[AsyncSession, Depends(get_db)],
     current_status: Optional[Literal["PENDING", "IN_PROGRESS", "COMPLETED"]] = None,
     due_before: Optional[datetime] = None,
     due_after: Optional[datetime] = None,
-    conn=Depends(get_db),
-):
-    query = """
-        SELECT
-            tasks.id,
-            tasks.user_id,
-            tasks.task_name,
-            tasks.task_description,
-            tasks.created_at,
-            tasks.due_at,
-            statuses.status_name AS current_status
-        FROM tasks
-        LEFT JOIN statuses
-            ON tasks.current_status = statuses.id
-        WHERE tasks.user_id = %s
-    """
-    params = [user_id]
+) -> list[TaskResponse]:
+    stmt = (
+        select(TaskModel)
+        .options(selectinload(TaskModel.status))
+        .where(TaskModel.user_id == user_id)
+    )
 
     if current_status is not None:
-        query += " AND statuses.status_name = %s"
-        params.append(current_status)
+        stmt = stmt.join(TaskModel.status).where(
+            StatusModel.status_name == current_status
+        )
 
     if due_before is not None:
-        query += " AND tasks.due_at < %s"
-        params.append(due_before)
+        stmt = stmt.where(TaskModel.due_at < due_before)
 
     if due_after is not None:
-        query += " AND tasks.due_at > %s"
-        params.append(due_after)
+        stmt = stmt.where(TaskModel.due_at > due_after)
 
-    query += " ORDER BY tasks.created_at DESC"
+    stmt = stmt.order_by(TaskModel.created_at.desc())
 
-    with conn.cursor(cursor_factory=RealDictCursor) as cursor:
-        cursor.execute(query, tuple(params))
-        tasks = cursor.fetchall()
-
-    return tasks
+    result = await db.execute(stmt)
+    tasks = result.scalars().all()
+    return [_task_to_response(t) for t in tasks]
 
 
 @router.post("/")
-def create_task(
+async def create_task(
     task: TaskCreate,
-    user_id: int,  # Temporary until authentication
-    conn=Depends(get_db),
-):
-    query = """
-        WITH inserted AS (
-            INSERT INTO tasks (
-                user_id,
-                task_name,
-                task_description,
-                due_at,
-                current_status
-            )
-            VALUES (
-                %s, 
-                COALESCE(%s, ''),
-                COALESCE(%s, ''),
-                COALESCE(%s, NOW()),
-                (SELECT id FROM statuses
-                 WHERE status_name = 'PENDING' LIMIT 1)
-            )
-            RETURNING *
-        )
-        SELECT
-            inserted.id,
-            inserted.user_id,
-            inserted.task_name,
-            inserted.task_description,
-            inserted.created_at,
-            inserted.due_at,
-            statuses.status_name AS current_status
-        FROM inserted
-        LEFT JOIN statuses
-            ON inserted.current_status = statuses.id
-    """
+    user_id: int,
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> TaskResponse:
+    status_id = await _get_status_id(db, "PENDING")
 
-    try:
-        with conn.cursor(cursor_factory=RealDictCursor) as cursor:
-            cursor.execute(
-                query, (user_id, task.task_name, task.task_description, task.due_date)
-            )
-            new_task = cursor.fetchone()
-
-        if new_task is None:
-            conn.rollback()
-            raise HTTPException(status_code=400, detail="Failed to create task")
-
-        conn.commit()
-        return new_task
-    except HTTPException:
-        raise
-    except Exception:
-        conn.rollback()
-        raise
+    db_task = TaskModel(
+        user_id=user_id,
+        task_name=task.task_name,
+        task_description=task.task_description or "",
+        due_at=task.due_date,
+        current_status=status_id,
+    )
+    db.add(db_task)
+    await db.flush()
+    await db.refresh(db_task, attribute_names=["status"])
+    return _task_to_response(db_task)
 
 
 @router.patch("/{task_id}")
-def update_task(
+async def update_task(
     task_id: int,
     task: TaskUpdate,
-    user_id: int,  # Temporary until authentication
-    conn=Depends(get_db),
-):
-    query = """
-        WITH updated AS (
-            UPDATE tasks
-            SET
-                task_name = COALESCE(%s, task_name),
-                task_description = COALESCE(%s, task_description),
-                due_at = COALESCE(%s, due_at),
-                current_status = COALESCE(
-                    (SELECT id FROM statuses
-                     WHERE status_name = %s),
-                    current_status
-                )
-            WHERE id = %s AND user_id = %s
-            RETURNING *
-        )
-        SELECT
-            updated.id,
-            updated.user_id,
-            updated.task_name,
-            updated.task_description,
-            updated.created_at,
-            updated.due_at,
-            statuses.status_name AS current_status
-        FROM updated
-        LEFT JOIN statuses
-            ON updated.current_status = statuses.id
-    """
+    user_id: int,
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> TaskResponse:
+    result = await db.execute(
+        select(TaskModel)
+        .options(selectinload(TaskModel.status))
+        .where(TaskModel.id == task_id, TaskModel.user_id == user_id)
+    )
+    db_task = result.scalars().first()
+    if db_task is None:
+        raise HTTPException(status_code=404, detail="Task not found")
 
-    try:
-        with conn.cursor(cursor_factory=RealDictCursor) as cursor:
-            cursor.execute(
-                query,
-                (
-                    task.task_name,
-                    task.task_description,
-                    task.due_date,
-                    task.current_status,
-                    task_id,
-                    user_id,
-                ),
-            )
+    if task.task_name is not None:
+        db_task.task_name = task.task_name
+    if task.task_description is not None:
+        db_task.task_description = task.task_description
+    if task.due_date is not None:
+        db_task.due_at = task.due_date
+    if task.current_status is not None:
+        db_task.current_status = await _get_status_id(db, task.current_status)
 
-            updated_task = cursor.fetchone()
-
-        if updated_task is None:
-            conn.rollback()
-            raise HTTPException(status_code=404, detail="Task not found")
-
-        conn.commit()
-        return updated_task
-
-    except HTTPException:
-        raise
-    except Exception:
-        conn.rollback()
-        raise
+    await db.flush()
+    await db.refresh(db_task, attribute_names=["status"])
+    return _task_to_response(db_task)

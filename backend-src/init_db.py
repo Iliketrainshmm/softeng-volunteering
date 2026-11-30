@@ -1,24 +1,16 @@
-import asyncio
 import os
 from pathlib import Path
 
-import asyncpg
+import psycopg
 
 
 def init_db() -> None:
     """helper method to initialise the database"""
-    with open(Path(__file__).parent / "sql" / "schema.sql", "r") as f:
-        schema_sql = f.read()
+    schema_sql = (Path(__file__).parent / "sql" / "schema.sql").read_bytes()
 
-    async def _run() -> None:
-        conn = await asyncpg.connect(os.environ["DATABASE_URL"])
-        try:
-            await conn.execute(schema_sql)
-            print("Schema applied")
-        finally:
-            await conn.close()
-
-    asyncio.run(_run())
+    with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+        conn.execute(schema_sql)
+        print("Schema applied")
 
 
 if __name__ == "__main__":

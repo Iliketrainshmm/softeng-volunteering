@@ -1,17 +1,17 @@
 from typing import Annotated
 
 import bcrypt
-from asyncpg import Connection
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jwt import ExpiredSignatureError, InvalidTokenError
 from pydantic import ValidationError
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.config import ServerConfig, get_config
 from src.api.auth.models import JWTToken, UserRequest, UserResponse
 from src.api.auth.schemas import CreateUser
-from src.db import DBUniqueError, create_user, get_db, get_user_from_username
+from src.db import DBIntegrityError, create_user, get_db, get_user_from_username
 
 router = APIRouter()
 _bearer = HTTPBearer()
@@ -27,7 +27,7 @@ def _hash_password(plain_password: str) -> str:
 
 @router.post("/register", status_code=status.HTTP_201_CREATED)
 async def register(
-    body: UserRequest, db: Annotated[Connection, Depends(get_db)]
+    body: UserRequest, db: Annotated[AsyncSession, Depends(get_db)]
 ) -> UserResponse:
     """
     Creates a new user
@@ -40,7 +40,7 @@ async def register(
         user = await create_user(
             db, CreateUser(username=body.username, password=hashed_password)
         )
-    except DBUniqueError:
+    except DBIntegrityError:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail="Username already taken"
         )
@@ -50,7 +50,7 @@ async def register(
 @router.post("/login")
 async def login(
     body: UserRequest,
-    db: Annotated[Connection, Depends(get_db)],
+    db: Annotated[AsyncSession, Depends(get_db)],
     config: Annotated[ServerConfig, Depends(get_config)],
 ) -> JSONResponse:
     """
@@ -81,7 +81,7 @@ async def login(
 @router.get("/me")
 async def get_current_user(
     credentials: Annotated[HTTPAuthorizationCredentials, Depends(_bearer)],
-    db: Annotated[Connection, Depends(get_db)],
+    db: Annotated[AsyncSession, Depends(get_db)],
     config: Annotated[ServerConfig, Depends(get_config)],
 ) -> UserResponse:
     """

@@ -1,10 +1,15 @@
 from collections.abc import AsyncGenerator
 from pathlib import Path
 
-import asyncpg
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import (
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+)
 from testcontainers.postgres import PostgresContainer
 
 from src.config import ServerConfig, get_config
@@ -22,40 +27,48 @@ TEST_CONFIG = ServerConfig(
 def postgres_url():
     """Spins up a disposable Postgres container for the test session."""
     with PostgresContainer("postgres:17") as pg:
-        # testcontainers returns "postgresql+psycopg2://..." — asyncpg needs plain "postgresql://"
         _, rest = pg.get_connection_url().split("://", 1)
-        yield f"postgresql://{rest}"
+        yield f"postgresql+psycopg://{rest}"
 
 
 @pytest_asyncio.fixture(scope="session", loop_scope="session")
-async def pool(postgres_url: str):
-    """Creates a connection pool and applies the schema once per session."""
-    pool = await asyncpg.create_pool(postgres_url)
-    async with pool.acquire() as conn:
-        await conn.execute(SCHEMA_PATH.read_text())
-    yield pool
-    await pool.close()
+async def engine(postgres_url: str):
+    """Creates an async engine and applies the schema once per session."""
+    eng = create_async_engine(postgres_url)
+    async with eng.begin() as conn:
+        schema_sql = SCHEMA_PATH.read_text()
+        await conn.execute(text(schema_sql))
+    yield eng
+    await eng.dispose()
+
+
+@pytest_asyncio.fixture(scope="session", loop_scope="session")
+async def session_factory(engine):
+    """Creates a session factory bound to the test engine."""
+    return async_sessionmaker(engine, expire_on_commit=False)
 
 
 @pytest_asyncio.fixture(autouse=True, loop_scope="session")
-async def client(pool: asyncpg.Pool) -> AsyncGenerator[AsyncClient]:
-    """Creates an API client with a transactional DB connection that rolls back after each test."""
-    db = await pool.acquire()
-    transaction = db.transaction()
-    await transaction.start()
+async def client(engine, session_factory) -> AsyncGenerator[AsyncClient]:
+    """Creates an API client with a transactional DB session that rolls back after each test."""
+    conn = await engine.connect()
+    txn = await conn.begin()
+    session = AsyncSession(bind=conn, expire_on_commit=False)
 
-    async def _override_get_db() -> AsyncGenerator:
-        yield db
+    async def _override_get_db() -> AsyncGenerator[AsyncSession]:
+        yield session
 
     app.dependency_overrides[get_db] = _override_get_db
     app.dependency_overrides[get_config] = lambda: TEST_CONFIG
-    app.state.pool = pool
+    app.state.engine = engine
+    app.state.session_factory = session_factory
 
     async with AsyncClient(
         transport=ASGITransport(app=app), base_url="http://test"
     ) as test_client:
         yield test_client
 
-    await transaction.rollback()
-    await pool.release(db)
+    await session.close()
+    await txn.rollback()
+    await conn.close()
     app.dependency_overrides.clear()

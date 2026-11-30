@@ -1,19 +1,21 @@
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
-import asyncpg
 from fastapi import FastAPI
 
 from src.auth import router as auth_router
 from src.config import get_config
+from src.db import create_engine, create_session_factory
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     config = get_config()
-    app.state.pool = await asyncpg.create_pool(config.database_url)
+    engine = create_engine(config.database_url)
+    app.state.engine = engine
+    app.state.session_factory = create_session_factory(engine)
     yield
-    await app.state.pool.close()
+    await engine.dispose()
 
 
 app = FastAPI(lifespan=lifespan)

@@ -2,19 +2,37 @@ from collections.abc import AsyncGenerator, Callable, Coroutine
 from contextlib import asynccontextmanager
 from functools import wraps
 
-import asyncpg
-from asyncpg import Connection, Pool
 from fastapi import Request
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import (
+    AsyncEngine,
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+)
 
-from src.api.auth.schemas import CreateUser, User
+from src.db.models import UserModel
 
 
 class DBError(Exception):
     """Base database error"""
 
 
-class DBUniqueError(DBError):
-    """Database uniqueness violation error"""
+class DBIntegrityError(DBError):
+    """Database integrity violation error"""
+
+
+def create_engine(database_url: str) -> AsyncEngine:
+    """Create an async SQLAlchemy engine, normalising the URL scheme."""
+    if database_url.startswith("postgresql://"):
+        database_url = database_url.replace("postgresql://", "postgresql+psycopg://", 1)
+    return create_async_engine(database_url)
+
+
+def create_session_factory(engine: AsyncEngine) -> async_sessionmaker[AsyncSession]:
+    """Create an async session factory bound to the given engine."""
+    return async_sessionmaker(engine, expire_on_commit=False)
 
 
 def except_db_err[**P, R](
@@ -26,8 +44,8 @@ def except_db_err[**P, R](
     async def _wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
         try:
             return await func(*args, **kwargs)
-        except asyncpg.UniqueViolationError as err:
-            raise DBUniqueError from err
+        except IntegrityError as err:
+            raise DBIntegrityError from err
         except DBError:
             raise
 
@@ -36,68 +54,69 @@ def except_db_err[**P, R](
 
 @asynccontextmanager
 async def get_db_contextmanager(
-    pool: Pool,
-) -> AsyncGenerator[Connection]:
+    session_factory: async_sessionmaker[AsyncSession],
+) -> AsyncGenerator[AsyncSession]:
     """
-    Gets db connection from the pool. Use `get_db()` with `Depends()` for
+    Gets db session from the factory. Use `get_db()` with `Depends()` for
     routes etc where `Depends()` can be used.
-
-    Note:
-        This is an async context manager so use
-        ```python
-            async with get_db_contextmanager(pool) as db:
-             ...
-        ```
-        to use the connection
     """
-    async with pool.acquire() as conn:
-        yield conn
+    async with session_factory() as session:
+        try:
+            yield session
+            await session.commit()
+        except Exception:
+            await session.rollback()
+            raise
 
 
 async def get_db(
     request: Request,
-) -> AsyncGenerator[Connection]:
+) -> AsyncGenerator[AsyncSession]:
     """
-    Gets db connection via dependency injection.
+    Gets db session via dependency injection.
 
     Note:
         Use this with db: ... = Depends(get_db)
         Otherwise `get_db_contextmanager`
     """
-    async with request.app.state.pool.acquire() as conn:
-        yield conn
+    async with request.app.state.session_factory() as session:
+        try:
+            yield session
+            await session.commit()
+        except Exception:
+            await session.rollback()
+            raise
 
 
 @except_db_err
-async def get_user_from_username(db: Connection, username: str) -> User | None:
+async def get_user_from_username(db: AsyncSession, username: str):
     """
     Gets row from `users` table by unique username
-    :param db: Active database connection
+    :param db: Active database session
     :param username: Username of user
     :return: `User` model if found, `None` otherwise
     """
-    row = await db.fetchrow(
-        "SELECT id, username, password, created_at, updated_at FROM users WHERE username = $1",
-        username,
-    )
+    from src.api.auth.schemas import User
 
-    return User.from_db(row) if row else None
+    result = await db.execute(
+        select(UserModel).where(UserModel.username == username)
+    )
+    user = result.scalars().first()
+    return User.model_validate(user) if user else None
 
 
 @except_db_err
-async def create_user(db: Connection, user: CreateUser) -> User:
+async def create_user(db: AsyncSession, user):
     """
     Creates new user in the `users` table
-    :param db: Active database connection
+    :param db: Active database session
     :param user: `CreateUser` model
     :return: Created `User` model
     """
-    row = await db.fetchrow(
-        "INSERT INTO users (username, password) VALUES ($1, $2) RETURNING id, username, password, created_at, updated_at",
-        user.username,
-        user.password,
-    )
-    if not row:
-        raise DBError("Failed to create user")
+    from src.api.auth.schemas import User
 
-    return User.from_db(row)
+    db_user = UserModel(username=user.username, password=user.password)
+    db.add(db_user)
+    await db.flush()
+    await db.refresh(db_user)
+    return User.model_validate(db_user)
