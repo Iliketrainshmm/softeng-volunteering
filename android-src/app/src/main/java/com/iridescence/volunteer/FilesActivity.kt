@@ -11,5 +11,6 @@ class FilesActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContentView(R.layout.activity_files)
+        val fileUploadBtn: Button = findViewById(R.id.fileUploadBtn)
     }
 }

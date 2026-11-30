@@ -19,5 +19,9 @@
     <string name="error_emptyPassword">Password cannot be empty</string>
     <string name="error_passwordMatch">Passwords do not match</string>
 
+    <string name="files_activityTitle">My Files</string>
+    <string name="tasks_addFileButton">Add File</string>
+    <string name="tasks_removeFileButton">Delete</string>
+
     <string name="btn_back">Back</string>
 </resources>
