@@ -17,14 +17,15 @@
     <RelativeLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_alignParentEnd="true">
+        android:layout_centerVertical="true"
+        android:layout_marginEnd="20dp">
 
         <TextView
             android:id="@+id/fileSizeNumView"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_toLeftOf="@id/fileSizeUnitView"
-            android:text="20"
+            android:layout_toStartOf="@id/fileSizeUnitView"
+            android:text="number"
             />
 
         <TextView
