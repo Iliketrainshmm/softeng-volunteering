@@ -11,6 +11,8 @@
     <string name="tasks_addTaskButton">Add Task</string>
     <string name="tasks_removeTaskButton">Delete</string>
     <string name="tasks_logoutButton">Logout</string>
+    <string name="tasks_addTaskTitle">Add a task</string>
+    <string name="tasks_taskNameHint">Task name</string>
 
     <string name="signup_signupTitle">Sign Up</string>
     <string name="signup_confirmPassword">Confirm Password:</string>
@@ -28,4 +30,6 @@
     <string name="error_invalidPasswordChar">Password contains an invalid character</string>
 
     <string name="btn_back">Back</string>
+    <string name="btn_add">Add</string>
+    <string name="btn_cancel">Cancel</string>
 </resources>
