@@ -5,7 +5,7 @@ from typing import Annotated
 from fastapi import Depends
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-type Config = Annotated[ServerConfig, Depends(get_config)]
+type DependsConfig = Annotated[ServerConfig, Depends(get_config)]
 
 
 class ServerConfig(BaseSettings):

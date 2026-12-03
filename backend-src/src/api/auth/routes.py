@@ -1,29 +1,31 @@
 from fastapi import APIRouter, HTTPException, status
 from fastapi.responses import JSONResponse
 
-from src.api.auth.auth import AuthUser
-from src.db.core import DB
 from src.api.auth.auth import (
+    DependsUser,
     create_user,
     get_user_from_username,
     hash_password,
     verify_password,
 )
 from src.api.auth.schemas import JWTToken, UserRequest, UserResponse
-from src.config import Config
+from src.config import DependsConfig
+from src.db.core import DependsDB
 
 router = APIRouter()
 
 
 @router.post("/register", status_code=status.HTTP_201_CREATED)
-async def register(body: UserRequest, db: DB) -> UserResponse:
+async def register(body: UserRequest, db: DependsDB) -> UserResponse:
     hashed_password = hash_password(body.password)  # do not access raw password
     user = await create_user(db, body.username, hashed_password)
     return UserResponse.model_validate(user)
 
 
 @router.post("/login")
-async def login(body: UserRequest, db: DB, config: Config) -> JSONResponse:
+async def login(
+    body: UserRequest, db: DependsDB, config: DependsConfig
+) -> JSONResponse:
     user = await get_user_from_username(db, body.username)
     if not user or not verify_password(body.password, user.password):
         raise HTTPException(
@@ -43,5 +45,5 @@ async def login(body: UserRequest, db: DB, config: Config) -> JSONResponse:
 
 
 @router.get("/me")
-async def get_current_user(user: AuthUser) -> UserResponse:
+async def get_current_user(user: DependsUser) -> UserResponse:
     return UserResponse.model_validate(user)

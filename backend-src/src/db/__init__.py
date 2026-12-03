@@ -1,7 +1,7 @@
 from src.db.core import (
-    DB,
     DBError,
     DBIntegrityError,
+    DependsDB,
     create_engine,
     create_session_factory,
     except_db_err,
@@ -16,9 +16,9 @@ from src.db.models import (
 )
 
 __all__ = [
-    "DB",
     "DBError",
     "DBIntegrityError",
+    "DependsDB",
     "HashedPassword",
     "Password",
     "UserID",

@@ -9,13 +9,20 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.api.auth.schemas import JWTToken, User
-from src.config import Config
-from src.db import DB, HashedPassword, Password, UserModel, UserUUID, except_db_err
+from src.config import DependsConfig
+from src.db import (
+    DependsDB,
+    HashedPassword,
+    Password,
+    UserModel,
+    UserUUID,
+    except_db_err,
+)
 
 _bearer = HTTPBearer()
 
-type AuthUser = Annotated[User, Depends(get_user)]
-type Token = Annotated[JWTToken, Depends(get_jwt)]
+type DependsUser = Annotated[User, Depends(get_user)]
+type DependsToken = Annotated[JWTToken, Depends(get_jwt)]
 
 
 def verify_password(plain_password: Password, hashed_password: HashedPassword) -> bool:
@@ -30,7 +37,7 @@ def hash_password(plain_password: Password) -> HashedPassword:
 
 def get_jwt(
     credentials: Annotated[HTTPAuthorizationCredentials, Depends(_bearer)],
-    config: Config,
+    config: DependsConfig,
 ) -> JWTToken:
     """Extractor to get JWT token from request.
     :raises HTTPException: Unauthorized if expired/invalid.
@@ -48,7 +55,7 @@ def get_jwt(
 
 
 @except_db_err
-async def get_user(db: DB, token: Token) -> User:
+async def get_user(db: DependsDB, token: DependsToken) -> User:
     """Extractor to get current user.
     :raises HTTPException: Unauthorized if not found.
     """

@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-type DB = Annotated[AsyncSession, Depends(get_db)]
+type DependsDB = Annotated[AsyncSession, Depends(get_db)]
 
 
 class DBError(Exception):
