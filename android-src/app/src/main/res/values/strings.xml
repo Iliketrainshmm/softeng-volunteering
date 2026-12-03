@@ -32,4 +32,6 @@
     <string name="btn_back">Back</string>
     <string name="btn_add">Add</string>
     <string name="btn_cancel">Cancel</string>
+    <string name="btn_yes">Yes</string>
+    <string name="tasks_removeTaskPrompt">Delete tasks?</string>
 </resources>

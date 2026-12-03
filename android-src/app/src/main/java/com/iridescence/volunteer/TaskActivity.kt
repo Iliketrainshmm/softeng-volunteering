@@ -59,6 +59,31 @@ class TaskActivity : AppCompatActivity() {
                 }
             }
         }
+
+        val removeTaskButton : Button = findViewById(R.id.removeTaskButton)
+        removeTaskButton.setOnClickListener {
+            RemoveTaskDialogFragment().show(supportFragmentManager, "REMOVETASK_DIALOG")
+        }
+
+        supportFragmentManager.setFragmentResultListener(RemoveTaskDialogFragment.REQUEST_KEY, this) { _, bundle ->
+            val removed = bundle.getBoolean(RemoveTaskDialogFragment.RESULT_REMOVED)
+            if (removed) {
+                var tasksRemoved = 0
+                val tasksSelected = bundle.getIntArray(RemoveTaskDialogFragment.RESULT_TASKS)
+                if (tasksSelected != null) {
+                    for (index in tasksSelected) {
+                        if (index - tasksRemoved >= dataset.size) {
+                            break
+                        }
+                        dataset.removeAt(index - tasksRemoved)
+                        tasksRemoved++
+                    }
+                    taskListAdapter.setTaskList(dataset)
+                    taskListAdapter.notifyDataSetChanged()
+                }
+            }
+        }
+
         val logOutBtn: Button = findViewById(R.id.backButton)
         logOutBtn.setOnClickListener {
             startActivity(Intent(this, LoginActivity::class.java))
@@ -70,7 +95,7 @@ class TaskActivity : AppCompatActivity() {
 class AddTaskDialogFragment : DialogFragment() {
 
     companion object {
-        const val REQUEST_KEY = "taskRequest"
+        const val REQUEST_KEY = "addTaskRequest"
         const val RESULT_TASK = "taskResult"
         const val RESULT_ADDED = "taskAdded"
     }
@@ -88,6 +113,32 @@ class AddTaskDialogFragment : DialogFragment() {
             }
             .setNegativeButton(R.string.btn_cancel) { _, _ ->
                 parentFragmentManager.setFragmentResult(REQUEST_KEY, bundleOf(RESULT_ADDED to false))
+                dismiss()
+            }
+        return builder.create()
+    }
+}
+
+class RemoveTaskDialogFragment : DialogFragment() {
+
+    companion object {
+        const val REQUEST_KEY = "removeTaskRequest"
+        const val RESULT_TASKS = "tasksSelected"
+        const val RESULT_REMOVED = "taskRemoved"
+    }
+
+    override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
+        val builder = AlertDialog.Builder(requireContext())
+        builder
+            .setTitle(R.string.tasks_removeTaskPrompt)
+            .setPositiveButton(R.string.btn_yes) { _, _ ->
+                val selectedTasks = IntArray(2)
+                selectedTasks[0] = 1
+                selectedTasks[1] = 2
+                parentFragmentManager.setFragmentResult(REQUEST_KEY, bundleOf(RESULT_TASKS to selectedTasks, RESULT_REMOVED to true))
+            }
+            .setNegativeButton(R.string.btn_cancel) { _, _ ->
+                parentFragmentManager.setFragmentResult(REQUEST_KEY, bundleOf(RESULT_REMOVED to false))
                 dismiss()
             }
         return builder.create()
