@@ -10,7 +10,7 @@
     <string name="tasks_activityTitle">My tasks</string>
     <string name="tasks_addTaskButton">Add Task</string>
     <string name="tasks_removeTaskButton">Delete</string>
-    <string name="tasks_logoutButton">Logout</string>
+    <string name="tasks_signOutButton">Sign Out</string>
     <string name="tasks_addTaskTitle">Add a task</string>
     <string name="tasks_taskNameHint">Task name</string>
 
