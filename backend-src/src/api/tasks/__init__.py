@@ -1,5 +1,3 @@
-from src.api.tasks.tasks import router
+from src.api.tasks.routes import router
 
-__all__ = [
-    "router",
-]
+__all__ = ["router"]

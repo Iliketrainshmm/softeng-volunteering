@@ -1,78 +1,38 @@
-from datetime import datetime
-from typing import Annotated, Literal
-
-from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import AwareDatetime
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from src.db import StatusModel, TaskModel, get_db
-
-router = APIRouter(prefix="/tasks")  # todo put one layer higher
-
-
-# todo! separate out models
-class TaskCreate(BaseModel):
-    task_name: str
-    task_description: str | None = None  # todo Optional -> | None
-    due_date: datetime | None = None
-
-
-class TaskUpdate(BaseModel):
-    task_name: str | None = None
-    task_description: str | None = None
-    due_date: datetime | None = None
-    current_status: Literal["PENDING", "IN_PROGRESS", "COMPLETED"] | None = (
-        None  # todo! prefer enum over literals
-    )
+from src.db import (
+    StatusID,
+    StatusModel,
+    StatusName,
+    TaskModel,
+    TaskUUID,
+    UserID,
+    except_db_err,
+)
 
 
-class TaskResponse(BaseModel):
-    id: int
-    user_id: int | None
-    task_name: str | None
-    task_description: str | None
-    created_at: datetime
-    due_at: datetime
-    current_status: str | None
-
-
-# todo! this should be a model method
-def _task_to_response(task: TaskModel) -> TaskResponse:
-    return TaskResponse(
-        id=task.id,
-        user_id=task.user_id,
-        task_name=task.task_name,
-        task_description=task.task_description,
-        created_at=task.created_at,
-        due_at=task.due_at,
-        current_status=task.status.status_name if task.status else None,
-    )
-
-
-async def _get_status_id(db: AsyncSession, status_name: str) -> int:
+@except_db_err
+async def get_status_id(db: AsyncSession, status_name: StatusName) -> StatusID | None:
     result = await db.execute(
         select(StatusModel.id).where(StatusModel.status_name == status_name)
     )
-    status_id = result.scalar_one_or_none()
-    if status_id is None:
-        raise HTTPException(status_code=400, detail=f"Unknown status: {status_name}")
-    return status_id
+    return result.scalar_one_or_none()
 
 
-# todo! separate out db operations
-@router.get("/")
-async def get_tasks(
-    user_id: int,  # todo! connect auth
-    db: Annotated[AsyncSession, Depends(get_db)],
-    current_status: Literal["PENDING", "IN_PROGRESS", "COMPLETED"] | None = None,
-    due_before: datetime | None = None,
-    due_after: datetime | None = None,
-) -> list[TaskResponse]:
+@except_db_err
+async def get_user_tasks(
+    db: AsyncSession,
+    user_id: UserID,
+    current_status: StatusName | None = None,
+    due_before: AwareDatetime | None = None,
+    due_after: AwareDatetime | None = None,
+) -> list[TaskModel]:
     stmt = (
         select(TaskModel)
-        .options(selectinload(TaskModel.status))
+        .options(selectinload(TaskModel.status), selectinload(TaskModel.user))
         .where(TaskModel.user_id == user_id)
     )
 
@@ -87,61 +47,64 @@ async def get_tasks(
     if due_after is not None:
         stmt = stmt.where(TaskModel.due_at > due_after)
 
-    stmt = stmt.order_by(TaskModel.created_at.desc())
+    stmt = stmt.order_by(TaskModel.created_at.desc(), TaskModel.id.desc())
 
     result = await db.execute(stmt)
-    tasks = result.scalars().all()
-    return [_task_to_response(t) for t in tasks]
+    return list(result.scalars().all())
 
 
-@router.post("/")
+@except_db_err
 async def create_task(
-    task: TaskCreate,
-    user_id: int,  # todo! connect auth
-    db: Annotated[AsyncSession, Depends(get_db)],
-) -> TaskResponse:
-    status_id = await _get_status_id(db, "PENDING")
-
+    db: AsyncSession,
+    user_id: UserID,
+    task_name: str,
+    task_description: str,
+    due_at: AwareDatetime | None,
+    status_id: StatusID,
+) -> TaskModel:
     db_task = TaskModel(
         user_id=user_id,
-        task_name=task.task_name,
-        task_description=task.task_description or "",
-        due_at=task.due_date,
+        task_name=task_name,
+        task_description=task_description,
+        due_at=due_at,
         current_status=status_id,
     )
     db.add(db_task)
     await db.flush()
-    await db.refresh(db_task, attribute_names=["status"])
-    return _task_to_response(db_task)
+    await db.refresh(db_task, attribute_names=["status", "user"])
+    return db_task
 
 
-@router.patch("/{task_id}")
-async def update_task(
-    task_id: int,
-    task: TaskUpdate,
-    user_id: int,  # todo! connect auth
-    db: Annotated[AsyncSession, Depends(get_db)],
-) -> TaskResponse:
+@except_db_err
+async def get_task(
+    db: AsyncSession, task_uuid: TaskUUID, user_id: UserID
+) -> TaskModel | None:
     result = await db.execute(
         select(TaskModel)
-        .options(selectinload(TaskModel.status))
-        .where(TaskModel.id == task_id, TaskModel.user_id == user_id)
+        .options(selectinload(TaskModel.status), selectinload(TaskModel.user))
+        .where(TaskModel.uuid == task_uuid, TaskModel.user_id == user_id)
     )
-    db_task = result.scalars().first()
-    if db_task is None:
-        raise HTTPException(
-            status_code=404, detail="Task not found"
-        )  # todo! http enums over raw codes
+    return result.scalars().first()
 
-    if task.task_name is not None:
-        db_task.task_name = task.task_name
-    if task.task_description is not None:
-        db_task.task_description = task.task_description
-    if task.due_date is not None:
-        db_task.due_at = task.due_date
-    if task.current_status is not None:
-        db_task.current_status = await _get_status_id(db, task.current_status)
+
+@except_db_err
+async def update_task(
+    db: AsyncSession,
+    db_task: TaskModel,
+    task_name: str | None = None,
+    task_description: str | None = None,
+    due_at: AwareDatetime | None = None,
+    status_id: StatusID | None = None,
+) -> TaskModel:
+    if task_name is not None:
+        db_task.task_name = task_name
+    if task_description is not None:
+        db_task.task_description = task_description
+    if due_at is not None:
+        db_task.due_at = due_at
+    if status_id is not None:
+        db_task.current_status = status_id
 
     await db.flush()
-    await db.refresh(db_task, attribute_names=["status"])
-    return _task_to_response(db_task)
+    await db.refresh(db_task, attribute_names=["status", "user"])
+    return db_task

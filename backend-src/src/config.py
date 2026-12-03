@@ -1,7 +1,11 @@
 from functools import lru_cache
 from pathlib import Path
+from typing import Annotated
 
+from fastapi import Depends
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+type Config = Annotated[ServerConfig, Depends(get_config)]
 
 
 class ServerConfig(BaseSettings):
@@ -15,8 +19,4 @@ class ServerConfig(BaseSettings):
 
 @lru_cache
 def get_config() -> ServerConfig:
-    """
-    Gets server configuration from env. Value is then cached
-    :return: `ServerConfig` model
-    """
     return ServerConfig()

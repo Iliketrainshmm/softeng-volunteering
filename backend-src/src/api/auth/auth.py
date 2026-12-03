@@ -1,112 +1,90 @@
 from typing import Annotated
 
 import bcrypt
-from fastapi import APIRouter, Depends, HTTPException, status
-from fastapi.responses import JSONResponse
+from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jwt import ExpiredSignatureError, InvalidTokenError
 from pydantic import ValidationError
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.api.auth.models import JWTToken, UserRequest, UserResponse
-from src.api.auth.schemas import CreateUser
-from src.config import ServerConfig, get_config
-from src.db import DBIntegrityError, create_user, get_db, get_user_from_username
+from db import DB
+from src.api.auth.schemas import JWTToken, User
+from src.config import Config
+from src.db import HashedPassword, Password, UserModel, UserUUID, except_db_err
 
-router = APIRouter()
 _bearer = HTTPBearer()
 
+type AuthUser = Annotated[User, Depends(get_user)]
+type Token = Annotated[JWTToken, Depends(get_jwt)]
 
-def _verify_password(plain_password: str, hashed_password: str) -> bool:
+
+def verify_password(plain_password: Password, hashed_password: HashedPassword) -> bool:
     return bcrypt.checkpw(plain_password.encode(), hashed_password.encode())
 
 
-def _hash_password(plain_password: str) -> str:
-    return bcrypt.hashpw(plain_password.encode(), bcrypt.gensalt()).decode()
-
-
-@router.post("/register", status_code=status.HTTP_201_CREATED)
-async def register(
-    body: UserRequest, db: Annotated[AsyncSession, Depends(get_db)]
-) -> UserResponse:
-    """
-    Creates a new user
-    :param body:
-    :param db:
-    :return:
-    """
-    hashed_password = _hash_password(body.password)  # do not access raw password
-    try:
-        user = await create_user(
-            db, CreateUser(username=body.username, password=hashed_password)
-        )
-    except DBIntegrityError:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT, detail="Username already taken"
-        )
-    return UserResponse.model_validate(user)
-
-
-@router.post("/login")
-async def login(
-    body: UserRequest,
-    db: Annotated[AsyncSession, Depends(get_db)],
-    config: Annotated[ServerConfig, Depends(get_config)],
-) -> JSONResponse:
-    """
-    Get JWT session token
-    :param body: `UserRequest` model with username and password
-    :param db: Active database connection
-    :param config: Server configuration
-    :return: JWT session token via 'access_token'
-    """
-    user = await get_user_from_username(db, body.username)
-    if not user or not _verify_password(body.password, user.password):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Incorrect username or password",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    token = JWTToken.create_token(user.username)
-    return JSONResponse(
-        content={
-            "access_token": token.encode(config.jwt_secret_key),
-            "token_type": "bearer",
-            "user": UserResponse.model_validate(user).model_dump(mode="json"),
-        },
-        status_code=status.HTTP_200_OK,
+def hash_password(plain_password: Password) -> HashedPassword:
+    return HashedPassword(
+        bcrypt.hashpw(plain_password.encode(), bcrypt.gensalt()).decode()
     )
 
 
-@router.get("/me")
-async def get_current_user(
-    credentials: Annotated[
-        HTTPAuthorizationCredentials, Depends(_bearer)
-    ],  # todo! make depends extractor
-    db: Annotated[AsyncSession, Depends(get_db)],
-    config: Annotated[ServerConfig, Depends(get_config)],
-) -> UserResponse:
-    """
-    Get user information
-    :param credentials: # todo! fill
-    :param db:
-    :param config:
-    :return:
+def get_jwt(
+    credentials: Annotated[HTTPAuthorizationCredentials, Depends(_bearer)],
+    config: Config,
+) -> JWTToken:
+    """Extractor to get JWT token from request.
+    :raises HTTPException: Unauthorized if expired/invalid.
     """
     try:
-        payload = JWTToken.decode(credentials.credentials, config.jwt_secret_key)
+        return JWTToken.decode(credentials.credentials, config.jwt_secret_key)
     except ExpiredSignatureError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Token expired"
-        )
+        ) from None
     except InvalidTokenError, ValidationError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token"
-        )
+        ) from None
 
-    if not (user := await get_user_from_username(db, payload.username)):
+
+@except_db_err
+async def get_user(db: DB, token: Token) -> User:
+    """Extractor to get current user.
+    :raises HTTPException: Unauthorized if not found.
+    """
+    if not (user_model := await get_user_from_uuid(db, token.uuid)):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found"
         )
 
-    return UserResponse.model_validate(user)
+    return User.new(token, user_model)
+
+
+@except_db_err
+async def get_user_from_uuid(db: AsyncSession, user_uuid: UserUUID) -> UserModel | None:
+    return (
+        (await db.execute(select(UserModel).where(UserModel.uuid == user_uuid)))
+        .scalars()
+        .first()
+    )
+
+
+@except_db_err
+async def get_user_from_username(db: AsyncSession, username: str) -> UserModel | None:
+    return (
+        (await db.execute(select(UserModel).where(UserModel.username == username)))
+        .scalars()
+        .first()
+    )
+
+
+@except_db_err
+async def create_user(
+    db: AsyncSession, username: str, password: HashedPassword
+) -> UserModel:
+    db_user = UserModel(username=username, password=password)
+    db.add(db_user)
+    await db.flush()
+    await db.refresh(db_user)
+    return db_user

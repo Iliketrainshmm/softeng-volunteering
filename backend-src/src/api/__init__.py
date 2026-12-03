@@ -10,5 +10,5 @@ router = APIRouter(
     tags=["api"],
 )
 
-router.include_router(tasks_router, tags=["tasks"])
+router.include_router(tasks_router, prefix="/tasks", tags=["tasks"])
 router.include_router(auth_router, prefix="/auth", tags=["auth"])

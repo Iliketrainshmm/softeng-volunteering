@@ -2,6 +2,7 @@
 
 CREATE TABLE IF NOT EXISTS users (
     id BIGSERIAL PRIMARY KEY,
+    uuid UUID UNIQUE NOT NULL DEFAULT gen_random_uuid(),
     username TEXT UNIQUE NOT NULL,
     password TEXT NOT NULL, -- should always be hashed
     created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -53,18 +54,51 @@ CREATE TABLE IF NOT EXISTS records (
 
 CREATE TABLE IF NOT EXISTS statuses (
     id BIGSERIAL PRIMARY KEY,
-    status_name VARCHAR(25) UNIQUE NOT NULL
+    status_name TEXT UNIQUE NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS tasks (
     id BIGSERIAL PRIMARY KEY,
+    uuid UUID UNIQUE NOT NULL DEFAULT gen_random_uuid(),
     user_id BIGINT REFERENCES users ON DELETE SET NULL,
-    task_name VARCHAR(50),
-    task_description VARCHAR(250),
+    task_name TEXT NOT NULL,
+    task_description TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    due_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    current_status BIGINT REFERENCES statuses ON DELETE SET NULL
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    due_at TIMESTAMPTZ,
+    current_status BIGINT NOT NULL REFERENCES statuses ON DELETE RESTRICT
 );
+
+-- auto-update updated_at on row modification
+
+CREATE OR REPLACE FUNCTION update_updated_at_column()
+RETURNS TRIGGER AS $$
+BEGIN
+    NEW.updated_at = NOW();
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_users_updated_at
+    BEFORE UPDATE ON users FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+CREATE TRIGGER trg_projects_updated_at
+    BEFORE UPDATE ON projects FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+CREATE TRIGGER trg_roles_updated_at
+    BEFORE UPDATE ON roles FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+CREATE TRIGGER trg_project_members_updated_at
+    BEFORE UPDATE ON project_members FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+CREATE TRIGGER trg_templates_updated_at
+    BEFORE UPDATE ON templates FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+CREATE TRIGGER trg_records_updated_at
+    BEFORE UPDATE ON records FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+CREATE TRIGGER trg_tasks_updated_at
+    BEFORE UPDATE ON tasks FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
 -- seed default values
 

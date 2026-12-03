@@ -1,3 +1,5 @@
+"""Helper script to create database from schema"""
+
 import os
 from pathlib import Path
 

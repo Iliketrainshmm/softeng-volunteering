@@ -1,0 +1,47 @@
+from fastapi import APIRouter, HTTPException, status
+from fastapi.responses import JSONResponse
+
+from api.auth.auth import AuthUser
+from db.core import DB
+from src.api.auth.auth import (
+    create_user,
+    get_user_from_username,
+    hash_password,
+    verify_password,
+)
+from src.api.auth.schemas import JWTToken, UserRequest, UserResponse
+from src.config import Config
+
+router = APIRouter()
+
+
+@router.post("/register", status_code=status.HTTP_201_CREATED)
+async def register(body: UserRequest, db: DB) -> UserResponse:
+    hashed_password = hash_password(body.password)  # do not access raw password
+    user = await create_user(db, body.username, hashed_password)
+    return UserResponse.model_validate(user)
+
+
+@router.post("/login")
+async def login(body: UserRequest, db: DB, config: Config) -> JSONResponse:
+    user = await get_user_from_username(db, body.username)
+    if not user or not verify_password(body.password, user.password):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Incorrect username or password",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    token = JWTToken.create_token(user.uuid)
+    return JSONResponse(
+        content={
+            "access_token": token.encode(config.jwt_secret_key),
+            "token_type": "bearer",
+            "user": UserResponse.model_validate(user).model_dump(mode="json"),
+        },
+        status_code=status.HTTP_200_OK,
+    )
+
+
+@router.get("/me")
+async def get_current_user(user: AuthUser) -> UserResponse:
+    return UserResponse.model_validate(user)
