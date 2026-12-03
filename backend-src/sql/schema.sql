@@ -4,7 +4,7 @@ CREATE TABLE IF NOT EXISTS users (
     id BIGSERIAL PRIMARY KEY,
     uuid UUID UNIQUE NOT NULL DEFAULT gen_random_uuid(),
     username TEXT UNIQUE NOT NULL,
-    password TEXT NOT NULL, -- should always be hashed
+    password TEXT NOT NULL,
     created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -31,12 +31,12 @@ CREATE TABLE IF NOT EXISTS project_members (
     created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 
-    PRIMARY KEY (user_id, role_id, project_id) -- users can have multiple roles
+    PRIMARY KEY (user_id, role_id, project_id)
 );
 
 CREATE TABLE IF NOT EXISTS templates (
     id BIGSERIAL PRIMARY KEY,
-    user_id BIGINT REFERENCES users ON DELETE SET NULL, --creator
+    user_id BIGINT REFERENCES users ON DELETE SET NULL,
     title TEXT UNIQUE NOT NULL,
     form JSONB NOT NULL,
     created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -45,7 +45,7 @@ CREATE TABLE IF NOT EXISTS templates (
 
 CREATE TABLE IF NOT EXISTS records (
     id BIGSERIAL PRIMARY KEY,
-    user_id BIGINT REFERENCES users ON DELETE SET NULL, -- creator
+    user_id BIGINT REFERENCES users ON DELETE SET NULL,
     project_id BIGINT REFERENCES projects ON DELETE CASCADE,
     record JSONB NOT NULL,
     created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
