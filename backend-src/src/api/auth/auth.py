@@ -8,10 +8,9 @@ from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from db import DB
 from src.api.auth.schemas import JWTToken, User
 from src.config import Config
-from src.db import HashedPassword, Password, UserModel, UserUUID, except_db_err
+from src.db import DB, HashedPassword, Password, UserModel, UserUUID, except_db_err
 
 _bearer = HTTPBearer()
 

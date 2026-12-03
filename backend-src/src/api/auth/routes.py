@@ -1,8 +1,8 @@
 from fastapi import APIRouter, HTTPException, status
 from fastapi.responses import JSONResponse
 
-from api.auth.auth import AuthUser
-from db.core import DB
+from src.api.auth.auth import AuthUser
+from src.db.core import DB
 from src.api.auth.auth import (
     create_user,
     get_user_from_username,
