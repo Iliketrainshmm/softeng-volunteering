@@ -6,7 +6,7 @@ import android.view.ViewGroup
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 
-class TaskListAdapter(private val taskList: Array<String>) :
+class TaskListAdapter(private var taskList: ArrayList<String>) :
     RecyclerView.Adapter<TaskListAdapter.ViewHolder>() {
 
     /**
@@ -41,5 +41,13 @@ class TaskListAdapter(private val taskList: Array<String>) :
 
     // Return the size of your dataset (invoked by the layout manager)
     override fun getItemCount() = taskList.size
+
+    fun getTaskList(): ArrayList<String> {
+        return taskList
+    }
+
+    fun setTaskList(list: ArrayList<String>) {
+        this.taskList = list
+    }
 
 }
