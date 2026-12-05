@@ -5,17 +5,57 @@ description = "Backend server"
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
+    "bcrypt>=5.0.0",
     "fastapi[standard]>=0.165.0",
+    "psycopg[binary]>=3.2.0",
+    "PyJWT>=2.10.0",
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.0.0",
     "starlette>=1.10.0",
+    "sqlalchemy[asyncio]>=2.1.9",
 ]
 
 [dependency-groups]
 dev = [
+    "httpx==0.29.0",
     "pyrefly>=1.5.0",
     "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
     "pytest-xdist>=3.8.0",
     "ruff",
+    "testcontainers[postgres]>=4.15.0",
 ]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 88
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes
+    "I",    # isort (import sorting)
+    "N",    # pep8-naming
+    "UP",   # pyupgrade (modern Python idioms)
+    "B",    # flake8-bugbear (common pitfalls)
+    "SIM",  # flake8-simplify
+    "RUF",  # ruff-specific rules
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["src"]
+
+[tool.pyrefly]
+project-includes = [
+    "**/*.py*",
+]
+search-path = ["."]
+preset = "strict"
