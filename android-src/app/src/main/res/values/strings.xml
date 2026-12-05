@@ -26,5 +26,9 @@
     <string name="error_invalidPasswordSpecial">Password must contain at least one special character</string>
     <string name="error_invalidPasswordChar">Password contains an invalid character</string>
 
+    <string name="files_activityTitle">My Files</string>
+    <string name="tasks_addFileButton">Add File</string>
+    <string name="tasks_removeFileButton">Delete</string>
+
     <string name="btn_back">Back</string>
 </resources>
