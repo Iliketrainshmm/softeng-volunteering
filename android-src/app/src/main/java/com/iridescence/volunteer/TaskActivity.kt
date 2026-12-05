@@ -109,7 +109,10 @@ class AddTaskDialogFragment : DialogFragment() {
             .setPositiveButton(R.string.btn_add) { _, _ ->
                 val taskNameBox: EditText = view.findViewById(R.id.taskNameBox)
                 val taskName = taskNameBox.text.toString()
-                parentFragmentManager.setFragmentResult(REQUEST_KEY, bundleOf(RESULT_TASK to taskName, RESULT_ADDED to true))
+                parentFragmentManager.setFragmentResult(
+                    REQUEST_KEY,
+                    bundleOf(RESULT_TASK to taskName, RESULT_ADDED to true),
+                )
             }
             .setNegativeButton(R.string.btn_cancel) { _, _ ->
                 parentFragmentManager.setFragmentResult(REQUEST_KEY, bundleOf(RESULT_ADDED to false))
@@ -135,7 +138,10 @@ class RemoveTaskDialogFragment : DialogFragment() {
                 val selectedTasks = IntArray(2)
                 selectedTasks[0] = 1
                 selectedTasks[1] = 2
-                parentFragmentManager.setFragmentResult(REQUEST_KEY, bundleOf(RESULT_TASKS to selectedTasks, RESULT_REMOVED to true))
+                parentFragmentManager.setFragmentResult(
+                    REQUEST_KEY,
+                    bundleOf(RESULT_TASKS to selectedTasks, RESULT_REMOVED to true),
+                )
             }
             .setNegativeButton(R.string.btn_cancel) { _, _ ->
                 parentFragmentManager.setFragmentResult(REQUEST_KEY, bundleOf(RESULT_REMOVED to false))
