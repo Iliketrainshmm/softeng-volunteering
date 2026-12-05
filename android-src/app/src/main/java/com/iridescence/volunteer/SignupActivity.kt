@@ -72,43 +72,44 @@ class SignupActivity : ComponentActivity() {
         }
     }
 
-    fun validatePassword(password: String): PasswordStatus {
-        if (password.length < MIN_PASSWORD_LENGTH) {
-            return PasswordStatus.INVALID_SHORT
-        }
-        if (password.length > MAX_PASSWORD_LENGTH) {
-            return PasswordStatus.INVALID_LONG
-        }
-        val specialChars = arrayOf(
-            '?', '!', '@', '%', '.', ',', ':', ';', '&', '$',
-            '-', '_', '+', '=', '(', ')', '[', ']', '{', '}', '<', '>'
-        )
-        var hasLetter = false
-        var hasDigit = false
-        var hasSpecial = false
-        for (char in password) {
-            if (char.isDigit()) {
-                hasDigit = true
-            }
-            else if (char in specialChars) {
-                hasSpecial = true
-            }
-            else if (char.isLetter()) {
-                hasLetter = true
-            }
-            else {
-                return PasswordStatus.INVALID_CHAR
-            }
-        }
-        if (!hasDigit) {
-            return PasswordStatus.INVALID_DIGIT
-        }
-        if (!hasSpecial) {
-            return PasswordStatus.INVALID_SPECIAL
-        }
-        if (!hasLetter) {
-            return PasswordStatus.INVALID_LETTER
-        }
-        return PasswordStatus.VALID
+}
+
+fun validatePassword(password: String): PasswordStatus {
+    if (password.length < MIN_PASSWORD_LENGTH) {
+        return PasswordStatus.INVALID_SHORT
     }
+    if (password.length > MAX_PASSWORD_LENGTH) {
+        return PasswordStatus.INVALID_LONG
+    }
+    val specialChars = arrayOf(
+        '?', '!', '@', '%', '.', ',', ':', ';', '&', '$',
+        '-', '_', '+', '=', '(', ')', '[', ']', '{', '}', '<', '>'
+    )
+    var hasLetter = false
+    var hasDigit = false
+    var hasSpecial = false
+    for (char in password) {
+        if (char.isDigit()) {
+            hasDigit = true
+        }
+        else if (char in specialChars) {
+            hasSpecial = true
+        }
+        else if (char.isLetter()) {
+            hasLetter = true
+        }
+        else {
+            return PasswordStatus.INVALID_CHAR
+        }
+    }
+    if (!hasDigit) {
+        return PasswordStatus.INVALID_DIGIT
+    }
+    if (!hasSpecial) {
+        return PasswordStatus.INVALID_SPECIAL
+    }
+    if (!hasLetter) {
+        return PasswordStatus.INVALID_LETTER
+    }
+    return PasswordStatus.VALID
 }
