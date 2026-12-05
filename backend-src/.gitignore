@@ -12,9 +12,7 @@ eggs/
 sdist/
 wheels/
 *.whl
-
-!uv.lock
-
+*.lock
 .env
 .env.*
 !.env.example

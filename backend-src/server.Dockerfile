@@ -1,11 +1,18 @@
-FROM ghcr.io/astral-sh/uv:python3.14-bookworm-slim
+# prebuild
+FROM python:3.14-slim-bookworm AS builder
 
 WORKDIR /app
 
-COPY pyproject.toml uv.lock ./
-RUN uv sync --no-dev --frozen
+COPY requirements.txt ./
+RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
 
+# final
+FROM python:3.14-slim-bookworm
+
+WORKDIR /app
+
+COPY --from=builder /install /usr/local
 COPY src/ src/
 
 EXPOSE 10000
-CMD ["uv", "run", "fastapi", "run", "src/main.py", "--host", "0.0.0.0", "--port", "10000"]
+CMD ["fastapi", "run", "src/main.py", "--host", "0.0.0.0", "--port", "10000"]
