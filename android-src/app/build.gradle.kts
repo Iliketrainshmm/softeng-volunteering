@@ -43,7 +43,7 @@ ktlint {
 }
 
 detekt {
-    config.setFrom("$rootDir/config/detekt/detekt.yml")
+    config.setFrom("$rootDir/config/detekt/detekt.yaml")
     buildUponDefaultConfig = true
     parallel = true
 }
