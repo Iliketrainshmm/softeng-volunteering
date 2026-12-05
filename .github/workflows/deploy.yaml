@@ -1,34 +1,15 @@
-name: Deploy
+name: Deploy Production
 
 on:
   push:
     branches: [main]
 
 jobs:
-  lint:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: backend-src
-    steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
-      - run: uv sync --dev
-      - run: uv run ruff format --check .
-
-  test:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: backend-src
-    steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
-      - run: uv sync --dev
-      - run: uv run pytest
+  quality:
+    uses: ./.github/workflows/quality.yaml
 
   build-and-push:
-    needs: [lint, test]
+    needs: [quality]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -52,7 +33,7 @@ jobs:
           tags: ghcr.io/iliketrainshmm/softeng-volunteering-backend:latest
 
   migrate-db:
-    needs: [lint, test]
+    needs: [quality]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

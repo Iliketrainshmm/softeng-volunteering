@@ -1,0 +1,50 @@
+name: Deploy Staging
+
+on:
+  push:
+    branches: [staging]
+
+jobs:
+  quality:
+    uses: ./.github/workflows/quality.yaml
+
+  build-and-push:
+    needs: [quality]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: backend-src
+          file: backend-src/server.Dockerfile
+          push: true
+          tags: ghcr.io/iliketrainshmm/softeng-volunteering-backend:staging
+
+  migrate-db:
+    needs: [quality]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Apply schema to Neon
+        run: psql "${{ secrets.STAGING_DATABASE_URL_POOLED }}" -f backend-src/sql/schema.sql
+
+  deploy:
+    needs: [build-and-push, migrate-db]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to Render
+        run: curl -s "${{ secrets.RENDER_DEPLOY_HOOK_URL }}"
+
