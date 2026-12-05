@@ -6,7 +6,7 @@ on:
 
 jobs:
   quality:
-    uses: ./.github/workflows/quality.yml
+    uses: ./.github/workflows/quality.yaml
 
   build-and-push:
     needs: [quality]
