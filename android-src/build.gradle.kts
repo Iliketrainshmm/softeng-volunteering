@@ -2,4 +2,6 @@
 plugins {
     id("com.android.application") version "9.3.3" apply false
     alias(libs.plugins.kotlin.compose) apply false
+    alias(libs.plugins.ktlint) apply false
+    alias(libs.plugins.detekt) apply false
 }
