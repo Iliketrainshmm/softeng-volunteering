@@ -7,6 +7,19 @@ import android.widget.EditText
 import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
 
+const val MIN_PASSWORD_LENGTH = 8
+const val MAX_PASSWORD_LENGTH = 128
+
+enum class PasswordStatus {
+    VALID,
+    INVALID_SHORT,
+    INVALID_LONG,
+    INVALID_DIGIT,
+    INVALID_SPECIAL,
+    INVALID_CHAR,
+    INVALID_LETTER
+}
+
 class SignupActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -36,13 +49,20 @@ class SignupActivity : ComponentActivity() {
             }
             else {
                 when (validatePassword(password1)) {
-                    0 -> startActivity(Intent(this, TaskActivity::class.java))
-                    1 -> password1Box.error = getString(R.string.error_invalidPasswordShort)
-                    2 -> password1Box.error = getString(R.string.error_invalidPasswordLong)
-                    3 -> password1Box.error = getString(R.string.error_invalidPasswordDigit)
-                    4 -> password1Box.error = getString(R.string.error_invalidPasswordSpecial)
-                    5 -> password1Box.error = getString(R.string.error_invalidPasswordChar)
-                    6 -> password1Box.error = getString(R.string.error_invalidPasswordLetter)
+                    PasswordStatus.VALID
+                        -> startActivity(Intent(this, TaskActivity::class.java))
+                    PasswordStatus.INVALID_SHORT
+                        -> password1Box.error = getString(R.string.error_invalidPasswordShort)
+                    PasswordStatus.INVALID_LONG
+                        -> password1Box.error = getString(R.string.error_invalidPasswordLong)
+                    PasswordStatus.INVALID_DIGIT
+                        -> password1Box.error = getString(R.string.error_invalidPasswordDigit)
+                    PasswordStatus.INVALID_SPECIAL
+                        -> password1Box.error = getString(R.string.error_invalidPasswordSpecial)
+                    PasswordStatus.INVALID_CHAR
+                        -> password1Box.error = getString(R.string.error_invalidPasswordChar)
+                    PasswordStatus.INVALID_LETTER
+                        -> password1Box.error = getString(R.string.error_invalidPasswordLetter)
                 }
             }
         }
@@ -52,14 +72,17 @@ class SignupActivity : ComponentActivity() {
         }
     }
 
-    fun validatePassword(password: String): Int {
-        if (password.length < 8) {
-            return 1
+    fun validatePassword(password: String): PasswordStatus {
+        if (password.length < MIN_PASSWORD_LENGTH) {
+            return PasswordStatus.INVALID_SHORT
         }
-        if (password.length > 128) {
-            return 2
+        if (password.length > MAX_PASSWORD_LENGTH) {
+            return PasswordStatus.INVALID_LONG
         }
-        val specialChars = arrayOf('?','!','@','%','.',',',':',';','&','$','-','_','+','=','(',')','[',']','{','}','<','>')
+        val specialChars = arrayOf(
+            '?', '!', '@', '%', '.', ',', ':', ';', '&', '$',
+            '-', '_', '+', '=', '(', ')', '[', ']', '{', '}', '<', '>'
+        )
         var hasLetter = false
         var hasDigit = false
         var hasSpecial = false
@@ -74,18 +97,18 @@ class SignupActivity : ComponentActivity() {
                 hasLetter = true
             }
             else {
-                return 5
+                return PasswordStatus.INVALID_CHAR
             }
         }
         if (!hasDigit) {
-            return 3
+            return PasswordStatus.INVALID_DIGIT
         }
         if (!hasSpecial) {
-            return 4
+            return PasswordStatus.INVALID_SPECIAL
         }
         if (!hasLetter) {
-            return 6
+            return PasswordStatus.INVALID_LETTER
         }
-        return 0
+        return PasswordStatus.VALID
     }
 }
