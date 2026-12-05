@@ -46,5 +46,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Deploy to Render
-        run: curl -s "${{ secrets.RENDER_DEPLOY_HOOK_URL }}"
+        run: curl -s "${{ secrets.STAGING_RENDER_DEPLOY_HOOK_URL }}"
 
