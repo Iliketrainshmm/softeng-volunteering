@@ -113,6 +113,10 @@ class AddTaskDialogFragment : DialogFragment() {
                     REQUEST_KEY,
                     bundleOf(RESULT_TASK to taskName, RESULT_ADDED to true),
                 )
+                parentFragmentManager.setFragmentResult(
+                    REQUEST_KEY,
+                    bundleOf(RESULT_TASK to taskName, RESULT_ADDED to true)
+                )
             }
             .setNegativeButton(R.string.btn_cancel) { _, _ ->
                 parentFragmentManager.setFragmentResult(REQUEST_KEY, bundleOf(RESULT_ADDED to false))
@@ -140,7 +144,7 @@ class RemoveTaskDialogFragment : DialogFragment() {
                 selectedTasks[1] = 2
                 parentFragmentManager.setFragmentResult(
                     REQUEST_KEY,
-                    bundleOf(RESULT_TASKS to selectedTasks, RESULT_REMOVED to true),
+                    bundleOf(RESULT_TASKS to selectedTasks, RESULT_REMOVED to true)
                 )
             }
             .setNegativeButton(R.string.btn_cancel) { _, _ ->
