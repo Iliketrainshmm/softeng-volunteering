@@ -1,6 +1,8 @@
 plugins {
     id("com.android.application")
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ktlint)
+    alias(libs.plugins.detekt)
 }
 
 android {
@@ -35,6 +37,17 @@ android {
     }
 }
 
+ktlint {
+    android.set(true)
+    outputToConsole.set(true)
+}
+
+detekt {
+    config.setFrom("$rootDir/config/detekt/detekt.yaml")
+    buildUponDefaultConfig = true
+    parallel = true
+}
+
 dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
@@ -55,4 +68,5 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
+    detektPlugins(libs.detekt.compose)
 }
